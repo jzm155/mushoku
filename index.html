@@ -1,0 +1,100 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>Grimoire — Mushoku Tensei RPG</title>
+  <link rel="stylesheet" href="styles.css">
+  <link rel="stylesheet" href="layout.css">
+</head>
+<body>
+  <header class="site-header">
+    <div class="header-inner">
+      <a class="brand" href="#" data-view="home" aria-label="Grimoire - início">
+        <b>✦</b>
+        <span><strong>GRIMOIRE</strong><small>MUSHOKU TENSEI RPG</small></span>
+      </a>
+      <nav class="main-nav" aria-label="Navegação principal">
+        <button class="nav active" data-view="home">Início</button>
+        <button class="nav" data-view="characters">Personagens</button>
+      </nav>
+      <div class="account-menu">
+        <button class="user-area" id="accountButton" type="button" aria-label="Abrir opções da conta" aria-expanded="false" aria-controls="accountDropdown" onclick="toggleVisitorMenu()">
+          <span class="user-label"><small>Acesso</small><strong>Visitante</strong></span>
+          <span class="user-avatar">♙</span>
+        </button>
+        <div class="account-dropdown" id="accountDropdown" role="menu" hidden>
+          <button type="button" role="menuitem">Entrar</button>
+          <button type="button" role="menuitem">Criar conta</button>
+          <button type="button" role="menuitem">Conta local</button>
+        </div>
+      </div>
+    </div>
+  </header>
+  <main>
+    <section id="homeView" class="view">
+      <div class="home-hero">
+        <small>GRIMOIRE · MUSHOKU TENSEI RPG</small>
+        <h1>Bem-vindo ao seu compêndio</h1>
+        <p>Explore personagens, efeitos de status e buffs para sua aventura.</p>
+        <button class="home-cta" data-view="characters">Explorar personagens <span>→</span></button>
+      </div>
+      <div class="home-links">
+        <button class="home-card" data-view="characters">
+          <span class="home-card-icon">◈</span><span><small>ELENCO</small><strong>Personagens</strong><em>Conheça heróis, atributos e habilidades.</em></span><b>→</b>
+        </button>
+        <button class="home-card" data-view="effects">
+          <span class="home-card-icon">✧</span><span><small>REGRAS DE COMBATE</small><strong>Efeitos de status</strong><em>Consulte condições e alterações de combate.</em></span><b>→</b>
+        </button>
+        <button class="home-card" data-view="buffs">
+          <span class="home-card-icon">⬡</span><span><small>REGRAS DE COMBATE</small><strong>Buffs</strong><em>Veja os efeitos positivos disponíveis.</em></span><b>→</b>
+        </button>
+      </div>
+    </section>
+    <section id="charactersView" class="view hidden">
+      <div class="heading"><div><small>REGISTRO DE HERÓIS</small><h1>Personagens</h1><p>Explore o elenco, atributos e habilidades de cada personagem.</p></div><div class="count"><b id="visibleCount">20</b><small>PERSONAGENS</small></div></div>
+      <div class="toolbar"><input id="search" placeholder="⌕  Buscar personagem..." type="search"><div id="filters"><button class="selected" data-filter="Todos">Todos</button><button data-filter="Guerreiro">Guerreiro</button><button data-filter="Mago">Mago</button><button data-filter="Suporte">Suporte</button><button data-filter="Tanque">Tanque</button></div></div>
+      <div id="grid" class="grid"></div>
+      <div id="empty" class="empty hidden">Nenhum personagem encontrado.</div>
+    </section>
+    <section id="detailView" class="view hidden"><button id="back" class="back">← Voltar para personagens</button><div id="detail"></div></section>
+    <section id="effectsView" class="view hidden">
+      <div class="heading"><div><small>REGRAS DE COMBATE</small><h1>Efeitos de status</h1><p>Condições negativas, controle e alterações aplicadas durante o combate.</p></div></div>
+      <div id="effects" class="ref-grid"></div>
+    </section>
+    <section id="buffsView" class="view hidden">
+      <div class="heading"><div><small>REGRAS DE COMBATE</small><h1>Buffs</h1><p>Efeitos positivos que fortalecem personagens e equipes.</p></div></div>
+      <div id="buffs" class="ref-grid"></div>
+      <div class="panel"><h2>Limites iniciais de balanceamento</h2><div class="limits"><div><b>+30%</b><small>Buff de atributo</small></div><div><b>-30%</b><small>Debuff de atributo</small></div><div><b>+25%</b><small>Velocidade</small></div><div><b>30%</b><small>Escudo da vida máxima</small></div><div><b>1 turno</b><small>Invulnerabilidade</small></div><div><b>1 turno</b><small>Congelamento/atordoamento</small></div></div><p class="footnote">Buffs iguais não acumulam valor; reaplicar renova a duração. Buffs diferentes podem coexistir dentro dos limites. Purificação remove efeitos negativos; dissipação remove efeitos positivos dos inimigos.</p></div>
+    </section>
+    <footer>GRIMOIRE · RPG FAN PROJECT · Valores e habilidades são propostas de design, não dados oficiais.</footer>
+  </main>
+  <script src="data.js"></script>
+  <script src="app.js"></script>
+  <script>
+    const accountTrigger = document.getElementById('accountButton');
+    const accountOptions = document.getElementById('accountDropdown');
+
+    function setVisitorMenu(open) {
+      accountOptions.hidden = !open;
+      accountTrigger.setAttribute('aria-expanded', String(open));
+    }
+
+    function toggleVisitorMenu() {
+      setVisitorMenu(accountOptions.hidden);
+    }
+
+    document.addEventListener('click', function (event) {
+      if (!event.target.closest('.account-menu')) {
+        setVisitorMenu(false);
+      }
+    });
+
+    document.addEventListener('keydown', function (event) {
+      if (event.key === 'Escape') {
+        setVisitorMenu(false);
+      }
+    });
+  </script>
+</body>
+</html>

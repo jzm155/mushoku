@@ -1,0 +1,20 @@
+# Grimoire — Mushoku Tensei RPG
+
+Página estática feita com HTML, CSS e JavaScript puro.
+
+## Como executar
+Extraia o ZIP e abra `index.html` no navegador. Não precisa instalar dependências nem executar servidor.
+
+## Arquivos
+- `index.html`: estrutura da página.
+- `styles.css`: visual responsivo.
+- `data.js`: elenco, atributos, habilidades, efeitos e buffs.
+- `app.js`: filtros, navegação e montagem das fichas.
+
+## Funcionalidades
+- Grade com 20 personagens.
+- Busca por nome e filtro por classe.
+- Ficha individual com atributos, passiva, três habilidades, suprema e buff associado.
+- Seções de referência para efeitos de status e buffs.
+
+Os dados são propostas iniciais do RPG, não estatísticas ou habilidades oficiais da obra.
