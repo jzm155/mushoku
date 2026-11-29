@@ -64,9 +64,9 @@ O elenco atual possui 20 personagens.
 
 Nanahoshi foi definida como **Suporte**, não como Mago de combate. Sua
 função é trabalhar com portais, teletransporte e manipulação espacial.
-Por isso, sua proposta utiliza **Mana 0** e **Dano Mágico 0** na tabela
-inicial: sua utilidade vem de habilidades dimensionais, não de lançar
-magias ofensivas convencionais.
+Por isso, sua proposta mantém mana e dano mágico baixos, mas não zerados:
+sua utilidade principal continua vindo de habilidades dimensionais, não
+de lançar magias ofensivas convencionais.
 
 ## 3. Atributos
 
@@ -82,62 +82,72 @@ Todos os personagens utilizam os mesmos dez atributos:
 7.  **Evasão:** chance ou capacidade de evitar ataques.
 8.  **Precisão:** capacidade de acertar ataques e habilidades.
 9.  **Acerto Crítico:** chance de causar um golpe crítico.
-10. **Crítico Power:** multiplicador percentual aplicado ao dano
-    crítico. Por exemplo, 200 representa 200% do dano normal.
+10. **Crítico Power:** bônus percentual aplicado ao dano de um golpe
+    crítico. Nesta proposta, o bônus é de 10%.
 
 ### 3.1 Escala
 
-A proposta inicial utiliza uma escala de **0 a 100** para os atributos,
-com uma exceção interpretativa para **Crítico Power**, que é um
-percentual de dano e pode ultrapassar 100. Os números abaixo são
-estimativas de design para representar os personagens em seu auge, não
-valores oficiais.
+A proposta balanceada utiliza uma escala de **0 a 100** para os atributos
+principais. Todos os personagens têm **5% de chance de acerto crítico** e
+**10% de Crítico Power**. Esses percentuais são iguais para todo o elenco;
+os demais valores refletem as forças e fraquezas de cada função.
 
-### 3.2 Atributos iniciais por personagem
+### 3.3 Filosofia de balanceamento
+
+- **Guerreiros:** destacam-se em dano físico, precisão, evasão e críticos.
+- **Magos:** destacam-se em mana, dano mágico, resistência mágica e precisão.
+- **Suportes:** apresentam sobrevivência intermediária e atributos voltados
+  a cura, proteção, controle e utilidade.
+- **Tanques:** possuem vida, defesa e resistência elevadas, mas menor evasão
+  e menor dano mágico.
+- Nenhum atributo principal possui um valor máximo repetido em todos os
+  personagens. Exceções de 100 não são utilizadas na nova proposta.
+
+### 3.2 Atributos balanceados por personagem
 
   ------------------------------------------------------------------------------------------------------
   Personagem     Vida   Mana   Defesa     Res.     Dano     Dano   Evasão   Precisão    Acerto   Crítico
                                         Mágica   Físico   Mágico                       Crítico     Power
   ------------ ------ ------ -------- -------- -------- -------- -------- ---------- --------- ---------
-  Rudeus           65    100       40       75       45      100       45         90        65       180
+  Rudeus           68     88       48       76       46       90       52         88         5        10
 
-  Roxy             50     95       35       85       20       95       55         90        50       150
+  Roxy             62     86       44       80       38       88       58         90         5        10
 
-  Sylphiette       70     90       55       90       35       75       70         85        45       150
+  Sylphiette       70     82       58       82       42       78       68         84         5        10
 
-  Eris             95     20       75       40      100        5       90         95        85       220
+  Eris             82     32       68       52       88       18       78         88         5        10
 
-  Orsted          100    100      100      100      100      100       95        100        90       250
+  Orsted           88     88       78       88       90       82       82         94         5        10
 
-  Paul             80     20       65       35       85        5       80         90        75       200
+  Paul             76     38       62       48       82       20       76         86         5        10
 
-  Zenith           55     85       35       80        5       35       40         70        20       125
+  Zenith           64     78       48       78       28       68       45         76         5        10
 
-  Ruijerd         100     15       90       70       95        5       85         95        65       175
+  Ruijerd          88     42       82       72       86       24       72         86         5        10
 
-  Nanahoshi        35      0       20       30        5        0       30         40         5       125
+  Nanahoshi        48     20       38       52       20       24       62         70         5        10
 
-  Ghislaine        95     15       80       45      100        5      100        100        90       220
+  Ghislaine        82     32       72       56       90       18       86         92         5        10
 
-  Kishirika        70    100       45       95       15       90       45         85        60       180
+  Kishirika        68     84       50       82       32       86       54         86         5        10
 
-  Luke             75     30       65       45       75       15       80         85        70       180
+  Luke             72     46       68       58       76       38       72         82         5        10
 
-  Atofe           100     30      100       90       95       20       45         75        50       175
+  Atofe            86     48       84       78       84       38       48         72         5        10
 
-  Badigadi        100     60      100       90       95       55       30         65        40       160
+  Badigadi         88     62       86       82       86       58       42         68         5        10
 
-  Laplace         100    100       90      100       85      100       85        100        90       250
+  Laplace          86     92       76       88       78       92       78         92         5        10
 
-  Perugius         80    100       75       95       30       95       55         90        55       175
+  Perugius         76     88       68       82       48       86       58         86         5        10
 
-  Aisha            55     65       40       55       30       55       90         95        75       190
+  Aisha            62     74       52       68       42       66       74         82         5        10
 
-  Norn             60     30       50       45       20       10       55         75        25       140
+  Norn             66     58       62       64       38       52       58         78         5        10
 
-  Linia            90     20       70       40       90        5       90         80        75       190
+  Linia            80     38       66       52       84       20       82         84         5        10
 
-  Pursena          90     45       75       60       80       45       75         80        65       175
+  Pursena          78     54       70       62       80       48       74         82         5        10
   ------------------------------------------------------------------------------------------------------
 
 ## 4. Estrutura de habilidades

@@ -6,6 +6,7 @@
   <title>Grimoire — Mushoku Tensei RPG</title>
   <link rel="stylesheet" href="styles.css">
   <link rel="stylesheet" href="layout.css">
+  <link rel="stylesheet" href="game.css">
 </head>
 <body>
   <header class="site-header">
@@ -17,6 +18,7 @@
       <nav class="main-nav" aria-label="Navegação principal">
         <button class="nav active" data-view="home">Início</button>
         <button class="nav" data-view="characters">Personagens</button>
+        <button class="nav" data-view="game">Jogo</button>
       </nav>
       <div class="account-menu">
         <button class="user-area" id="accountButton" type="button" aria-label="Abrir opções da conta" aria-expanded="false" aria-controls="accountDropdown" onclick="toggleVisitorMenu()">
@@ -57,6 +59,34 @@
       <div id="grid" class="grid"></div>
       <div id="empty" class="empty hidden">Nenhum personagem encontrado.</div>
     </section>
+    <section id="gameView" class="view hidden">
+      <div class="heading game-heading">
+        <div><small>CAMPO DE BATALHA</small><h1>Batalha tática 3x3</h1><p>Monte sua equipe e acompanhe o fluxo de uma batalha por turnos.</p></div>
+      </div>
+      <div class="game-notice"><strong>Prévia tática</strong><span>Dano, custos, recargas, efeitos e o formato de alvo de cada habilidade ainda não foram definidos. As ações ficam registradas, mas não aplicam efeitos nem eliminam personagens. O computador registra ataques básicos com até três personagens; ainda não usa estratégia.</span></div>
+      <div id="gameSetup" class="game-stage">
+        <div class="game-stage-title"><div><small>ETAPA 1</small><h2>Escolha sua equipe</h2><p>Selecione até cinco personagens. O computador usará o mesmo número dos demais.</p></div><b id="teamCount">0 / 5</b></div>
+        <div id="gameRoster" class="game-roster"></div>
+        <button id="toPlacement" class="game-primary" type="button" disabled>Continuar para posicionamento <span>→</span></button>
+      </div>
+      <div id="gamePlacement" class="game-stage hidden">
+        <div class="game-stage-title"><div><small>ETAPA 2</small><h2>Posicione sua equipe</h2><p>Escolha um personagem e depois uma posição vazia. As posições ficam fixas durante a batalha.</p></div></div>
+        <div class="board-pair">
+          <section class="battle-side"><h3>Sua equipe <small id="placementCount">0 / 5 posições</small></h3><div id="playerPlacementBoard" class="battle-board" aria-label="Seu tabuleiro de posicionamento"></div><div id="placementRoster" class="placement-roster"></div></section>
+          <section class="battle-side"><h3>Equipe adversária <small>Computador</small></h3><div id="enemyPlacementBoard" class="battle-board enemy-board" aria-label="Tabuleiro adversário"></div></section>
+        </div>
+        <button id="startBattle" class="game-primary" type="button" disabled>Iniciar partida <span>→</span></button>
+      </div>
+      <div id="gameBattle" class="game-stage hidden">
+        <div class="battle-status"><div><small id="roundLabel">RODADA 1</small><h2 id="turnLabel">Seu turno</h2></div><p id="turnHint"></p></div>
+        <div class="board-pair">
+          <section class="battle-side"><h3>Sua equipe <small>Aliados</small></h3><div id="playerBattleBoard" class="battle-board" aria-label="Seu tabuleiro"></div></section>
+          <section class="battle-side"><h3>Equipe adversária <small>Computador</small></h3><div id="enemyBattleBoard" class="battle-board enemy-board" aria-label="Tabuleiro adversário"></div></section>
+        </div>
+        <div id="actionPicker" class="action-picker"></div>
+        <section class="battle-log-panel"><h3>Registro da batalha</h3><ol id="battleLog" class="battle-log"></ol></section>
+      </div>
+    </section>
     <section id="detailView" class="view hidden"><button id="back" class="back">← Voltar para personagens</button><div id="detail"></div></section>
     <section id="effectsView" class="view hidden">
       <div class="heading"><div><small>REGRAS DE COMBATE</small><h1>Efeitos de status</h1><p>Condições negativas, controle e alterações aplicadas durante o combate.</p></div></div>
@@ -70,6 +100,7 @@
     <footer>GRIMOIRE · RPG FAN PROJECT · Valores e habilidades são propostas de design, não dados oficiais.</footer>
   </main>
   <script src="data.js"></script>
+  <script src="game.js"></script>
   <script src="app.js"></script>
   <script>
     const accountTrigger = document.getElementById('accountButton');

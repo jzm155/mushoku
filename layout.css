@@ -43,6 +43,16 @@ main{max-width:1700px;margin:0 auto;padding:0 45px 30px}
 .home-card strong{font-size:13px;margin:5px 0}
 .home-card em{font-size:10px;line-height:1.5;color:var(--muted);font-style:normal}
 .home-card>b{margin-left:auto;color:#8292ab;font-size:16px}
+#detail .stat-grid>div:nth-child(1) .fill{background:#ef667a}
+#detail .stat-grid>div:nth-child(2) .fill{background:#5c9dff}
+#detail .stat-grid>div:nth-child(3) .fill{background:#e5b85c}
+#detail .stat-grid>div:nth-child(4) .fill{background:#a78bfa}
+#detail .stat-grid>div:nth-child(5) .fill{background:#f08a4b}
+#detail .stat-grid>div:nth-child(6) .fill{background:#c16bff}
+#detail .stat-grid>div:nth-child(7) .fill{background:#4ed1b4}
+#detail .stat-grid>div:nth-child(8) .fill{background:#49c9df}
+#detail .stat-grid>div:nth-child(9) .fill{background:#f5d65e}
+#detail .stat-grid>div:nth-child(10) .fill{background:#ff70b8}
 @media(max-width:1050px){
   .site-header .header-inner{grid-template-columns:minmax(190px,1fr) auto minmax(170px,1fr);padding-inline:25px}
   .site-header .nav{min-width:92px;padding-inline:9px}
