@@ -58,7 +58,7 @@ function renderBoard(containerId, teamNames, slots, options) {
   container.innerHTML = slots.map((name, position) => {
     const character = name ? gameCharacter(name) : null;
     const hasActed = Boolean(name && options.actedActors?.includes(name));
-    const targetable = Boolean(options.targetMode && (options.targetMode !== 'single' || character));
+    const targetable = Boolean(options.targetMode && character);
     const isSelected = options.selectedTarget === (
       options.targetMode === 'single' || options.targetMode === 'area'
         ? position
@@ -343,7 +343,7 @@ function handleGameClick(event) {
     renderBattle();
   } else if (action === 'select-target') {
     const position = Number(control.dataset.position);
-    if (gameState.targetMode === 'single' && !gameState.enemySlots[position]) return;
+    if (!gameState.enemySlots[position]) return;
     gameState.selectedTarget = gameState.targetMode === 'single' || gameState.targetMode === 'area'
       ? position
       : gameState.targetMode === 'row'

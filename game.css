@@ -28,12 +28,12 @@
 .battle-board{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:5px;padding:7px;border:1px solid #34465d;background:#0a1422}
 #gameBattle .battle-board{max-width:330px;margin:0 auto;gap:10px;padding:5px;border-color:transparent;background:transparent}
 #gameBattle .battle-cell.empty-cell{visibility:hidden}
-#gameBattle .battle-cell.empty-cell.targetable{visibility:visible}
 .battle-tile{display:grid;min-width:0;align-content:start;gap:4px}
 .battle-cell{position:relative;display:flex;aspect-ratio:1/1;min-width:0;flex-direction:column;align-items:center;justify-content:center;overflow:hidden;padding:4px;border:1px solid #31435b;background:#121e2f;color:#e9eef7}
 .battle-cell:not(:disabled){cursor:pointer}
-.battle-cell:not(:disabled):hover{border-color:#c1a76f}
+.battle-cell:not(:disabled):hover{border:2px solid #c1a76f}
 .battle-cell img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.battle-cell.occupied:not(:disabled):hover img{filter:brightness(.9)}
 .battle-cell-position{position:absolute;z-index:2;top:3px;left:4px;padding:2px 4px;background:rgba(5,11,19,.82);color:#eadba9;font-size:8px}
 .battle-tile-resources{display:grid;gap:3px;padding:4px 5px;background:rgba(5,11,19,.78)}
 .battle-resource-label{display:flex;justify-content:space-between;gap:3px;color:#f1eee5;font-size:7px;font-weight:700;line-height:1;text-shadow:0 1px 3px #000}
@@ -47,8 +47,9 @@
 .battle-cell.placement-selected{outline:2px solid #c1a76f;outline-offset:-3px}
 .battle-cell.actor-selected{outline:3px solid #d5bd79;outline-offset:-4px}
 .battle-cell.actor-acted{filter:saturate(.35);opacity:.45}
-.battle-cell.targetable{border-color:#bd746e}
-.battle-cell.target-selected{outline:3px solid #e08b74;outline-offset:-4px}
+.battle-cell.targetable{border:3px solid #58d477;box-shadow:inset 0 0 0 1px #58d47755}
+.battle-cell.targetable:not(:disabled):hover{border-color:#83f39c}
+.battle-cell.target-selected{outline:3px solid #83f39c;outline-offset:-4px}
 .placement-roster{display:flex;flex-wrap:wrap;gap:7px;margin-top:12px}
 .placement-count{display:block;margin-bottom:8px;color:#93a3b8;font-size:9px;text-align:center}
 .placement-chip{display:flex;align-items:center;gap:7px;padding:5px 8px;border:1px solid #34465d;background:#131f31;color:#dce4ef;font-size:9px;cursor:pointer}
