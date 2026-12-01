@@ -65,13 +65,15 @@ A alternância continua nas rodadas seguintes.
 
 ## 4. Ações dos personagens
 
--   Cada equipe deve selecionar **exatamente 3 personagens vivos** para
-    agir em seu turno.
--   Cada personagem selecionado realiza uma ação.
--   O jogador escolhe livremente quais três personagens agirão.
--   O jogador também escolhe livremente a ordem das ações.
+-   Cada equipe realiza até **3 ações por turno**, usando personagens
+    vivos diferentes.
+-   Para cada ação, o jogador escolhe um personagem e, em seguida, sua
+    ação. Depois de resolvê-la, escolhe o próximo personagem.
+-   Com três ou mais personagens vivos, a equipe realiza exatamente
+    três ações; com menos de três, age com todos os vivos restantes.
 -   Cada personagem pode agir no máximo uma vez por rodada.
--   Os personagens não selecionados ficam sem agir naquela rodada.
+-   Personagens que já agiram não podem ser selecionados novamente na
+    mesma rodada.
 -   Um personagem eliminado não pode agir.
 
 ### 4.1. Substituição de personagens eliminados
@@ -146,6 +148,19 @@ presentes nas posições atingidas.
 
 O comportamento de habilidades de suporte, cura e buffs será detalhado
 posteriormente.
+
+### 6.5. Formato de alvo por habilidade
+
+O formato de alvo é definido individualmente para cada habilidade ativa e
+suprema, não como uma propriedade geral do personagem. As fichas mostram
+essa classificação, e a prévia de batalha usa o formato correspondente à
+ação selecionada.
+
+As classificações atuais são propostas com base no texto de cada
+habilidade. Quando a descrição não indicar múltiplos alvos ou uma linha,
+considera-se alvo individual. A geometria e o alcance exatos das áreas
+continuam pendentes; por isso, a prévia apenas registra a posição
+selecionada, sem aplicar efeitos.
 
 ## 7. Condição de vitória
 
@@ -249,8 +264,8 @@ vantagens entre personagens.
   Substituição                        Personagem eliminado pode ser
                                       substituído nas rodadas seguintes
 
-  Seleção de alvos                    Individual, linha horizontal ou
-                                      linha vertical
+  Seleção de alvos                    Individual, área, linha horizontal
+                                      ou linha vertical
 
   Alvos de habilidades em área        Somente inimigos
 

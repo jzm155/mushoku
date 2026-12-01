@@ -10,7 +10,8 @@ const gameState = {
   activeSide: 'player',
   phase: 'setup',
   selectedActors: [],
-  actionIndex: 0,
+  currentActor: null,
+  currentAction: 'basic',
   targetMode: 'single',
   selectedTarget: null,
   log: []
@@ -32,6 +33,13 @@ function escapeGameText(value) {
   })[character]);
 }
 
+function renderResourceBar(label, value, resourceType) {
+  return `<div class="battle-resource ${resourceType}">
+    <div class="battle-resource-label"><span>${label}</span><b>${value}/${value}</b></div>
+    <div class="battle-resource-track" role="progressbar" aria-label="${label}: ${value} de ${value}" aria-valuemin="0" aria-valuemax="${value}" aria-valuenow="${value}"><span></span></div>
+  </div>`;
+}
+
 function renderGameRoster() {
   document.getElementById('teamCount').textContent = `${gameState.selected.length} / 5`;
   document.getElementById('gameRoster').innerHTML = characters.map(character => {
@@ -49,9 +57,10 @@ function renderBoard(containerId, teamNames, slots, options) {
   const container = document.getElementById(containerId);
   container.innerHTML = slots.map((name, position) => {
     const character = name ? gameCharacter(name) : null;
+    const hasActed = Boolean(name && options.actedActors?.includes(name));
     const targetable = Boolean(options.targetMode && (options.targetMode !== 'single' || character));
     const isSelected = options.selectedTarget === (
-      options.targetMode === 'single'
+      options.targetMode === 'single' || options.targetMode === 'area'
         ? position
         : options.targetMode === 'row'
           ? Math.floor(position / 3)
@@ -60,13 +69,14 @@ function renderBoard(containerId, teamNames, slots, options) {
     const selectableTarget = targetable && (options.selectedTarget === null || isSelected);
     const clickable = options.targetMode
       ? Boolean(options.clickAction && selectableTarget)
-      : options.clickAction && (options.clickAction === 'toggle-actor'
-        ? Boolean(name)
+      : options.clickAction && (options.clickAction === 'select-actor'
+        ? Boolean(name && !hasActed)
         : !name || options.allowOccupied);
     const classes = [
       'battle-cell',
       character ? 'occupied' : 'empty-cell',
       options.selectedActor === name ? 'actor-selected' : '',
+      hasActed ? 'actor-acted' : '',
       options.selectedPlacement === name ? 'placement-selected' : '',
       options.targetMode && selectableTarget ? 'targetable' : '',
       options.targetMode && isSelected ? 'target-selected' : ''
@@ -75,11 +85,15 @@ function renderBoard(containerId, teamNames, slots, options) {
     const boardSide = options.boardSide ? `data-side="${options.boardSide}"` : '';
     const characterName = name ? `data-name="${escapeGameText(name)}"` : '';
     const positionData = `data-position="${position}"`;
+    const resources = character && options.showResources
+      ? `${renderResourceBar('Vida', character.stats[0], 'health-resource')}${renderResourceBar('Mana', character.stats[1], 'mana-resource')}`
+      : '';
     const content = character
-      ? `<img src="${character.portrait}" alt=""><span class="battle-cell-position">${position + 1}</span><span class="battle-cell-name">${escapeGameText(character.name)}</span><span class="battle-cell-role">${escapeGameText(character.role)}</span>`
+      ? `<img src="${character.portrait}" alt=""><span class="battle-cell-position">${position + 1}</span>`
       : `<span class="battle-cell-number">${position + 1}</span>`;
     const element = clickable || (options.targetMode && selectableTarget);
-    return `<button class="${classes}" type="button" ${element ? '' : 'disabled'} ${action} ${boardSide} ${characterName} ${positionData} aria-label="Posição ${position + 1}${character ? `: ${escapeGameText(character.name)}` : ', vazia'}">${content}</button>`;
+    const resourcePanel = resources ? `<div class="battle-tile-resources">${resources}</div>` : '';
+    return `<div class="battle-tile"><button class="${classes}" type="button" ${element ? '' : 'disabled'} ${action} ${boardSide} ${characterName} ${positionData} aria-label="Posição ${position + 1}${character ? `: ${escapeGameText(character.name)}${hasActed ? ', já agiu nesta rodada' : ''}` : ', vazia'}">${content}</button>${resourcePanel}</div>`;
   }).join('');
   container.setAttribute('data-team-size', String(teamNames.length));
 }
@@ -101,22 +115,38 @@ function renderPlacement() {
   document.getElementById('startBattle').disabled = gameState.playerSlots.filter(Boolean).length !== gameState.selected.length;
 }
 
-function actionOptions(character) {
-  const options = [
-    '<option value="basic">Ataque básico</option>',
-    ...character.skills.map((skill, index) => `<option value="skill-${index}">Habilidade ${index + 1}: ${escapeGameText(skill.name)}</option>`),
-    `<option value="ultimate">Suprema: ${escapeGameText(character.ultimate.name)} (disponibilidade a definir)</option>`
+function actionButtons(character, selectedAction) {
+  const actions = [
+    { value: 'basic', key: 'A', icon: '⚔', name: 'Ataque básico', description: 'Efeito do ataque básico ainda não definido no regulamento.' },
+    ...character.skills.map((skill, index) => ({
+      value: `skill-${index}`,
+      key: ['Q', 'W', 'E'][index],
+      icon: String(index + 1),
+      name: skill.name,
+      description: `${skill.desc} (efeito pendente de definição)`
+    })),
+    {
+      value: 'ultimate',
+      key: 'R',
+      icon: '✦',
+      name: character.ultimate.name,
+      description: `${character.ultimate.desc} (efeito e disponibilidade pendentes de definição)`
+    }
   ];
-  return options.join('');
+  return actions.map(action => `<button class="ability-button${action.value === 'ultimate' ? ' ultimate-button' : ''}${selectedAction === action.value ? ' selected' : ''}" type="button" data-game-action="select-action" data-action-type="${action.value}" aria-label="${escapeGameText(action.key + ': ' + action.name)}" aria-pressed="${selectedAction === action.value}" title="${escapeGameText(action.name + ' — ' + action.description)}">
+      <span class="ability-key">${action.key}</span><span class="ability-icon" aria-hidden="true">${action.icon}</span><span class="ability-name">${escapeGameText(action.name)}</span>
+    </button>`).join('');
 }
 
 function renderBattleBoards() {
   const isChoosingActor = gameState.activeSide === 'player' && gameState.phase === 'select';
   const isChoosingTarget = gameState.activeSide === 'player' && gameState.phase === 'resolve';
   renderBoard('playerBattleBoard', gameState.selected, gameState.playerSlots, {
-    clickAction: isChoosingActor ? 'toggle-actor' : null,
+    clickAction: isChoosingActor ? 'select-actor' : null,
     allowOccupied: true,
-    selectedActor: gameState.selectedActors[gameState.actionIndex],
+    selectedActor: gameState.currentActor,
+    actedActors: gameState.selectedActors,
+    showResources: true,
     boardSide: 'player'
   });
   renderBoard('enemyBattleBoard', gameState.enemyTeam, gameState.enemySlots, {
@@ -124,6 +154,7 @@ function renderBattleBoards() {
     allowOccupied: true,
     targetMode: isChoosingTarget ? gameState.targetMode : null,
     selectedTarget: isChoosingTarget ? gameState.selectedTarget : null,
+    showResources: true,
     boardSide: 'enemy'
   });
 }
@@ -137,17 +168,15 @@ function renderActionPicker() {
 
   if (gameState.phase === 'select') {
     const required = Math.min(3, gameState.playerSlots.filter(Boolean).length);
-    const actorNoun = required === 1 ? 'personagem vivo' : 'personagens vivos';
-    picker.innerHTML = `<div class="action-picker-heading"><small>ESCOLHA DE ATORES</small><h3>Quem vai agir?</h3><p>Selecione ${required} ${actorNoun}. A ordem da seleção define a ordem das ações.</p></div>
-      <p class="actor-count">${gameState.selectedActors.length} / ${required} selecionados</p>
-      <button class="game-primary" type="button" data-game-action="begin-actions" ${gameState.selectedActors.length !== required ? 'disabled' : ''}>Confirmar ordem e escolher ações <span>→</span></button>`;
+    picker.innerHTML = `<div class="action-picker-heading"><small>AÇÃO ${gameState.selectedActors.length + 1} DE ${required}</small><h3>Quem vai agir agora?</h3><p>Escolha um personagem no seu tabuleiro. Depois de usar uma ação, escolha o próximo.</p></div>
+      <p class="actor-count">${gameState.selectedActors.length} / ${required} ações realizadas</p>`;
     return;
   }
 
-  const actorName = gameState.selectedActors[gameState.actionIndex];
+  const actorName = gameState.currentActor;
   const actor = gameCharacter(actorName);
-  const currentAction = document.getElementById('gameActionType')?.value || 'basic';
-  const targetMode = document.getElementById('gameTargetMode')?.value || gameState.targetMode;
+  const currentAction = gameState.currentAction;
+  const targetMode = getActionTargetMode(actor, currentAction);
   gameState.targetMode = targetMode;
   const actionDescription = currentAction === 'basic'
     ? 'Efeito do ataque básico ainda não definido no regulamento.'
@@ -156,13 +185,32 @@ function renderActionPicker() {
       : `${actor.skills[Number(currentAction.slice(-1))].desc} (efeito pendente de definição)`;
   const targetDescription = targetMode === 'single'
     ? 'Clique em um personagem inimigo no tabuleiro.'
-    : `Clique em uma ${targetMode === 'row' ? 'linha' : 'coluna'} do tabuleiro inimigo.`;
-  picker.innerHTML = `<div class="action-picker-heading"><small>AÇÃO ${gameState.actionIndex + 1} DE ${gameState.selectedActors.length}</small><h3>${escapeGameText(actorName)}</h3><p>A ação será registrada sem alterar vida ou status.</p></div>
-      <label class="game-field">Ação<select id="gameActionType">${actionOptions(actor)}</select></label>
+    : targetMode === 'area'
+      ? 'Selecione uma posição atingida no tabuleiro inimigo.'
+      : `Clique em uma ${targetMode === 'row' ? 'linha horizontal' : 'linha vertical'} do tabuleiro inimigo.`;
+  const required = Math.min(3, gameState.playerSlots.filter(Boolean).length);
+  picker.innerHTML = `<div class="action-picker-heading"><small>AÇÃO ${gameState.selectedActors.length + 1} DE ${required}</small><h3>${escapeGameText(actorName)}</h3><p>Escolha uma habilidade e depois selecione o alvo.</p></div>
+      <div class="ability-bar" role="group" aria-label="Escolha uma habilidade">${actionButtons(actor, currentAction)}</div>
       <p class="game-action-description">${actionDescription}</p>
-      <label class="game-field">Tipo de alvo<select id="gameTargetMode"><option value="single"${targetMode === 'single' ? ' selected' : ''}>Alvo individual</option><option value="row"${targetMode === 'row' ? ' selected' : ''}>Linha horizontal</option><option value="column"${targetMode === 'column' ? ' selected' : ''}>Linha vertical</option></select></label>
-      <p class="target-help">${targetDescription}</p>
+      <p class="game-target-mode">Formato de alvo: <strong>${targetModeLabels[targetMode]}</strong></p><p class="target-help">${targetDescription}</p>
       <button class="game-primary" type="button" data-game-action="confirm-action" ${gameState.selectedTarget === null ? 'disabled' : ''}>Registrar ação <span>→</span></button>`;
+}
+
+function getActionTargetMode(actor, actionType) {
+  if (actionType === 'basic') return 'single';
+  if (actionType === 'ultimate') return actor.ultimate.targetMode;
+  return actor.skills[Number(actionType.slice(-1))].targetMode;
+}
+
+function selectAction(actionType) {
+  if (gameState.phase !== 'resolve' || gameState.activeSide !== 'player') return;
+  const actor = gameCharacter(gameState.currentActor);
+  const isValidAction = actionType === 'basic' || actionType === 'ultimate' || /^skill-[0-2]$/.test(actionType);
+  if (!actor || !isValidAction) return;
+  gameState.currentAction = actionType;
+  gameState.targetMode = getActionTargetMode(actor, actionType);
+  gameState.selectedTarget = null;
+  renderBattle();
 }
 
 function renderBattle() {
@@ -170,8 +218,8 @@ function renderBattle() {
   document.getElementById('roundLabel').textContent = `RODADA ${gameState.round}`;
   document.getElementById('turnLabel').textContent = playerTurn ? 'Seu turno' : 'Turno do computador';
   document.getElementById('turnHint').textContent = `Primeiro a agir nesta rodada: ${gameState.firstSide === 'player' ? 'você' : 'computador'}.`;
-  renderBattleBoards();
   renderActionPicker();
+  renderBattleBoards();
   document.getElementById('battleLog').innerHTML = gameState.log.slice().reverse().map(entry => `<li>${entry}</li>`).join('');
 }
 
@@ -184,12 +232,17 @@ function startBattle() {
   gameState.round = 1;
   gameState.firstSide = 'player';
   gameState.activeSide = 'player';
+  gameState.selectedActors = [];
+  gameState.currentActor = null;
+  gameState.currentAction = 'basic';
+  gameState.selectedTarget = null;
   addLog('A batalha começou. Você age primeiro na rodada 1.');
   renderBattle();
 }
 
 function getSelectedTargetLabel(mode, target) {
   if (mode === 'single') return gameState.enemySlots[target];
+  if (mode === 'area') return `área na posição ${target + 1}`;
   if (mode === 'row') return `linha ${target + 1}`;
   return `coluna ${target + 1}`;
 }
@@ -236,7 +289,8 @@ function finishRound() {
   }
   gameState.phase = 'select';
   gameState.selectedActors = [];
-  gameState.actionIndex = 0;
+  gameState.currentActor = null;
+  gameState.currentAction = 'basic';
   gameState.selectedTarget = null;
   renderBattle();
 }
@@ -278,62 +332,64 @@ function handleGameClick(event) {
     document.getElementById('gamePlacement').classList.add('hidden');
     document.getElementById('gameBattle').classList.remove('hidden');
     startBattle();
-  } else if (action === 'toggle-actor') {
-    if (gameState.phase !== 'select' || !name) return;
-    if (gameState.selectedActors.includes(name)) {
-      gameState.selectedActors = gameState.selectedActors.filter(actorName => actorName !== name);
-    } else if (gameState.selectedActors.length < Math.min(3, gameState.playerSlots.filter(Boolean).length)) {
-      gameState.selectedActors.push(name);
-    }
-    renderBattle();
-  } else if (action === 'begin-actions') {
-    if (gameState.selectedActors.length !== Math.min(3, gameState.playerSlots.filter(Boolean).length)) return;
+  } else if (action === 'select-actor') {
+    if (gameState.phase !== 'select' || gameState.activeSide !== 'player' || !name) return;
+    if (gameState.selectedActors.includes(name) || gameState.selectedActors.length >= Math.min(3, gameState.playerSlots.filter(Boolean).length)) return;
+    gameState.currentActor = name;
     gameState.phase = 'resolve';
-    gameState.actionIndex = 0;
+    gameState.currentAction = 'basic';
     gameState.selectedTarget = null;
     gameState.targetMode = 'single';
     renderBattle();
   } else if (action === 'select-target') {
     const position = Number(control.dataset.position);
     if (gameState.targetMode === 'single' && !gameState.enemySlots[position]) return;
-    gameState.selectedTarget = gameState.targetMode === 'single'
+    gameState.selectedTarget = gameState.targetMode === 'single' || gameState.targetMode === 'area'
       ? position
       : gameState.targetMode === 'row'
         ? Math.floor(position / 3)
         : position % 3;
     renderBattle();
+  } else if (action === 'select-action') {
+    selectAction(control.dataset.actionType);
   } else if (action === 'confirm-action') {
-    if (gameState.selectedTarget === null) return;
-    const actor = gameCharacter(gameState.selectedActors[gameState.actionIndex]);
-    const actionType = document.getElementById('gameActionType').value;
-    const targetMode = document.getElementById('gameTargetMode').value;
+    if (gameState.selectedTarget === null || !gameState.currentActor) return;
+    const actor = gameCharacter(gameState.currentActor);
+    const actionType = gameState.currentAction;
+    const targetMode = getActionTargetMode(actor, actionType);
     const targetLabel = getSelectedTargetLabel(targetMode, gameState.selectedTarget);
     addLog(`${actor.name}: ${getActionLabel(actor, actionType)} → ${targetLabel}. Nenhum efeito aplicado.`);
-    gameState.actionIndex += 1;
+    gameState.selectedActors.push(gameState.currentActor);
+    gameState.currentActor = null;
+    gameState.currentAction = 'basic';
     gameState.selectedTarget = null;
-    if (gameState.actionIndex >= gameState.selectedActors.length) {
+    if (gameState.selectedActors.length >= Math.min(3, gameState.playerSlots.filter(Boolean).length)) {
       gameState.phase = 'select';
-      gameState.selectedActors = [];
-      gameState.actionIndex = 0;
       endActiveTurn();
       return;
     }
+    gameState.phase = 'select';
     renderBattle();
   }
 }
 
-function handleGameChange(event) {
-  if (event.target.id === 'gameTargetMode') {
-    gameState.targetMode = event.target.value;
-    gameState.selectedTarget = null;
-    renderBattle();
-  } else if (event.target.id === 'gameActionType') {
-    renderBattle();
-  }
+function handleGameKeydown(event) {
+  if (event.target instanceof Element && event.target.closest('input, select, textarea, [contenteditable="true"]')) return;
+  if (gameState.stage !== 'battle' || gameRoot.classList.contains('hidden')) return;
+  const actionType = {
+    a: 'basic',
+    q: 'skill-0',
+    w: 'skill-1',
+    e: 'skill-2',
+    r: 'ultimate'
+  }[event.key.toLocaleLowerCase()];
+  if (!actionType || gameState.phase !== 'resolve' || gameState.activeSide !== 'player') return;
+  event.preventDefault();
+  selectAction(actionType);
 }
 
 gameRoot.addEventListener('click', handleGameClick);
-gameRoot.addEventListener('change', handleGameChange);
+document.addEventListener('keydown', handleGameKeydown);
 
 window.initGameView = function initGameView() {
   renderGameRoster();

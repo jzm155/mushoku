@@ -20,6 +20,34 @@ const portraits = {
   'Linia Dedoldia':'imagens/perfil/linia.png',
   'Pursena Adoldia':'imagens/perfil/pursena.png'
 };
+const targetModeLabels = {
+  single: 'Alvo individual',
+  area: 'Área',
+  row: 'Linha horizontal',
+  column: 'Linha vertical'
+};
+const abilityTargetModes = {
+  'Rudeus Greyrat': ['single', 'single', 'single', 'single'],
+  'Roxy Migurdia': ['single', 'single', 'area', 'area'],
+  'Sylphiette': ['single', 'single', 'single', 'area'],
+  'Eris Boreas Greyrat': ['single', 'single', 'single', 'single'],
+  'Orsted': ['single', 'column', 'single', 'single'],
+  'Paul Greyrat': ['row', 'single', 'single', 'single'],
+  'Zenith Greyrat': ['single', 'single', 'single', 'area'],
+  'Ruijerd Superdia': ['single', 'single', 'single', 'single'],
+  'Nanahoshi Shizuka': ['single', 'single', 'single', 'area'],
+  'Ghislaine Dedoldia': ['single', 'single', 'single', 'single'],
+  'Kishirika Kishirisu': ['single', 'single', 'single', 'area'],
+  'Luke Notos Greyrat': ['single', 'single', 'single', 'single'],
+  'Atofe Rábaton': ['single', 'single', 'area', 'single'],
+  'Badigadi': ['single', 'single', 'area', 'single'],
+  'Laplace': ['single', 'area', 'area', 'area'],
+  'Perugius Dola': ['single', 'area', 'single', 'area'],
+  'Aisha Greyrat': ['single', 'single', 'area', 'area'],
+  'Norn Greyrat': ['single', 'single', 'area', 'area'],
+  'Linia Dedoldia': ['single', 'single', 'single', 'single'],
+  'Pursena Adoldia': ['single', 'area', 'single', 'area']
+};
 const characters = [
 ['Rudeus Greyrat','Mago',[68,88,48,76,46,90,52,88,5,10],'Olhos Demoníacos','Antecipa movimentos e aumenta a precisão.',['Pedra Explosiva|Causa dano mágico e aplica queimadura.','Prisão de Terra|Prende o inimigo, limitando sua movimentação.','Canhão de Água|Causa dano e aplica lentidão.'],'Rei da Destruição|Ataque mágico de enorme alcance e poder.','Concentração Mágica|Poder Mágico'],
 ['Roxy Migurdia','Mago',[62,86,44,80,38,88,58,90,5,10],'Mestra Elemental','Recebe bônus de dano ao alternar elementos.',['Lança de Água|Dispara um projétil mágico contra o alvo.','Prisão Congelante|Causa congelamento no inimigo.','Tempestade de Gelo|Causa dano em área e aplica lentidão.'],'Domínio Elemental|Cria uma grande tempestade elemental.','Canalização Elemental|Poder Mágico e Precisão'],
@@ -41,7 +69,7 @@ const characters = [
 ['Norn Greyrat','Suporte',[66,58,62,64,38,52,58,78,5,10],'Determinação','Aumenta a resistência quando um aliado está com pouca vida.',['Encorajamento|Aumenta a defesa de um aliado.','Apoio Moral|Recupera vida.','Formação Defensiva|Reduz o dano recebido pela equipe.'],'União Familiar|Concede resistência e regeneração para todos os aliados.','Inspiração Familiar|Defesa e Regeneração'],
 ['Linia Dedoldia','Guerreiro',[80,38,66,52,84,20,82,84,5,10],'Instinto Felino','Aumenta evasão e velocidade de ataque.',['Garras Selvagens|Executa ataques consecutivos.','Salto Predador|Salta contra o alvo, causando dano e atordoamento.','Fúria Bestial|Aumenta dano e velocidade de ataque.'],'Caçada da Tribo|Executa uma sequência de ataques contra um inimigo marcado.','Instinto Felino|Velocidade e Evasão'],
 ['Pursena Adoldia','Guerreiro',[78,54,70,62,80,48,74,82,5,10],'Faro Bestial','Recebe bônus de dano contra inimigos feridos.',['Mordida Selvagem|Causa dano e sangramento.','Rugido Bestial|Reduz o dano causado pelos inimigos próximos.','Investida Predadora|Avança contra o alvo, causando dano e atordoamento.'],'Rei da Alcateia|Aumenta o dano e fortalece ataques contra inimigos feridos.','Fúria Bestial|Força e Acerto Crítico']
-].map(x=>({name:x[0],portrait:portraits[x[0]],role:x[1],stats:x[2],passive:{name:x[3],desc:x[4]},skills:x[5].map(s=>{let p=s.split('|');return{name:p[0],desc:p[1]}}),ultimate:(()=>{let p=x[6].split('|');return{name:p[0],desc:p[1]}})(),buff:(()=>{let p=x[7].split('|');return{name:p[0],effect:p[1]}})(),note:x[8]||''}));
+].map(x=>({name:x[0],portrait:portraits[x[0]],role:x[1],stats:x[2],passive:{name:x[3],desc:x[4]},skills:x[5].map((s,i)=>{let p=s.split('|');return{name:p[0],desc:p[1],targetMode:abilityTargetModes[x[0]][i]}}),ultimate:(()=>{let p=x[6].split('|');return{name:p[0],desc:p[1],targetMode:abilityTargetModes[x[0]][3]}})(),buff:(()=>{let p=x[7].split('|');return{name:p[0],effect:p[1]}})(),note:x[8]||''}));
 const statNames=['Vida','Mana','Defesa','Resistência Mágica','Dano Físico','Dano Mágico','Evasão','Precisão','Acerto Crítico','Crítico Power'];
 const statusEffects=[['Queimadura','Causa dano contínuo durante os turnos.','3 turnos','Até 3'],['Veneno','Causa dano contínuo e pode acumular.','4 turnos','Até 5'],['Congelamento','Impede o personagem de agir temporariamente.','1 turno','Não'],['Cegueira','Reduz a precisão.','2 turnos','Não'],['Prisão','Impede a movimentação; algumas habilidades ainda podem ser permitidas.','2 turnos','Não'],['Atordoamento','Impede ações durante o efeito.','1 turno','Não'],['Lentidão','Reduz velocidade e evasão.','2 turnos','Não'],['Sangramento','Causa dano contínuo.','3 turnos','Até 3'],['Silêncio','Impede o uso de habilidades mágicas.','2 turnos','Não'],['Maldição','Reduz atributos e eficácia de cura.','3 turnos','Até 2'],['Enraizamento','Impede deslocamentos e teletransportes.','A definir','Não definido'],['Provocação','Faz o alvo priorizar o personagem que aplicou o efeito.','A definir','Não definido']].map(x=>({name:x[0],desc:x[1],duration:x[2],stacks:x[3]}));
 const buffTypes=[['Força','Aumenta o dano físico.'],['Poder Mágico','Aumenta o dano mágico.'],['Defesa','Reduz o dano físico recebido.'],['Resistência Mágica','Reduz o dano mágico recebido.'],['Velocidade','Aumenta a velocidade de ação e a evasão.'],['Precisão','Aumenta a chance de acertar.'],['Crítico','Aumenta a chance de acerto crítico.'],['Poder Crítico','Aumenta o dano causado por golpes críticos.'],['Regeneração','Recupera vida continuamente.'],['Regeneração de Mana','Recupera mana ao longo dos turnos.'],['Escudo','Absorve dano antes que ele reduza a vida.'],['Imunidade','Impede determinados efeitos negativos.'],['Invulnerabilidade','Impede que o personagem receba dano temporariamente.'],['Fúria','Aumenta o dano, mas reduz a defesa.']].map(x=>({name:x[0],desc:x[1]}));
