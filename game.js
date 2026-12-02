@@ -168,6 +168,9 @@ function renderBattleBoards() {
 
 function renderActionPicker() {
   const picker = document.getElementById('actionPicker');
+  const abilityOverlay = document.getElementById('battleAbilities');
+  abilityOverlay.innerHTML = '';
+  abilityOverlay.classList.add('hidden');
   if (gameState.activeSide !== 'player') {
     picker.innerHTML = '<p class="game-muted">O computador está escolhendo suas ações...</p>';
     return;
@@ -185,22 +188,22 @@ function renderActionPicker() {
   const currentAction = gameState.currentAction;
   const targetMode = getActionTargetMode(actor, currentAction);
   gameState.targetMode = targetMode;
+  abilityOverlay.innerHTML = `<div class="ability-bar" role="group" aria-label="Escolha uma habilidade">${actionButtons(actor, currentAction)}</div>`;
+  abilityOverlay.classList.remove('hidden');
   const actionDescription = currentAction === 'basic'
     ? 'Efeito do ataque básico ainda não definido no regulamento.'
     : currentAction === 'ultimate'
       ? `${actor.ultimate.desc} (efeito e disponibilidade pendentes de definição)`
       : `${actor.skills[Number(currentAction.slice(-1))].desc} (efeito pendente de definição)`;
   const targetDescription = targetMode === 'single'
-    ? 'Passe o mouse sobre um personagem inimigo para destacar o alvo e clique para selecionar.'
+    ? 'Passe o mouse sobre um personagem inimigo para destacar o alvo e clique para executar a ação.'
     : targetMode === 'area'
-      ? 'Todos os quadrados do tabuleiro inimigo estão marcados. Confirme para registrar o uso do poder.'
-      : `Passe o mouse sobre qualquer quadrado para destacar a ${targetMode === 'row' ? 'linha horizontal' : 'linha vertical'}, mesmo que esteja vazia; clique em qualquer quadrado dessa linha para selecioná-la.`;
+      ? 'Todos os quadrados do tabuleiro inimigo serão atingidos. A ação executa imediatamente ao escolher esta habilidade.'
+      : `Passe o mouse sobre qualquer quadrado para destacar a ${targetMode === 'row' ? 'linha horizontal' : 'linha vertical'}, mesmo que esteja vazia; clique em qualquer quadrado dessa linha para executar a ação.`;
   const required = Math.min(3, gameState.playerSlots.filter(Boolean).length);
   picker.innerHTML = `<div class="action-picker-heading"><small>AÇÃO ${gameState.selectedActors.length + 1} DE ${required}</small><h3>${escapeGameText(actorName)}</h3><p>Escolha uma habilidade e confira os alvos marcados no tabuleiro.</p></div>
-      <div class="ability-bar" role="group" aria-label="Escolha uma habilidade">${actionButtons(actor, currentAction)}</div>
       <p class="game-action-description">${actionDescription}</p>
-      <p class="game-target-mode">Formato de alvo: <strong>${targetModeLabels[targetMode]}</strong></p><p class="target-help">${targetDescription}</p>
-      <button class="game-primary" type="button" data-game-action="confirm-action" ${gameState.selectedTarget === null ? 'disabled' : ''}>${targetMode === 'area' ? 'Usar poder em todos' : 'Registrar ação'} <span>→</span></button>`;
+      <p class="game-target-mode">Formato de alvo: <strong>${targetModeLabels[targetMode]}</strong></p><p class="target-help">${targetDescription}</p>`;
 }
 
 function getActionTargetMode(actor, actionType) {
@@ -217,6 +220,31 @@ function selectAction(actionType) {
   gameState.currentAction = actionType;
   gameState.targetMode = getActionTargetMode(actor, actionType);
   gameState.selectedTarget = gameState.targetMode === 'area' ? 'all' : null;
+  if (gameState.targetMode === 'area') {
+    executeCurrentAction();
+    return;
+  }
+  renderBattle();
+}
+
+function executeCurrentAction() {
+  if (gameState.selectedTarget === null || !gameState.currentActor) return;
+  const actor = gameCharacter(gameState.currentActor);
+  if (!actor) return;
+  const actionType = gameState.currentAction;
+  const targetMode = getActionTargetMode(actor, actionType);
+  const targetLabel = getSelectedTargetLabel(targetMode, gameState.selectedTarget);
+  addLog(`${actor.name}: ${getActionLabel(actor, actionType)} → ${targetLabel}. Efeitos e dano ainda não aplicados nesta prévia.`);
+  gameState.selectedActors.push(gameState.currentActor);
+  gameState.currentActor = null;
+  gameState.currentAction = 'basic';
+  gameState.selectedTarget = null;
+  if (gameState.selectedActors.length >= Math.min(3, gameState.playerSlots.filter(Boolean).length)) {
+    gameState.phase = 'select';
+    endActiveTurn();
+    return;
+  }
+  gameState.phase = 'select';
   renderBattle();
 }
 
@@ -376,27 +404,9 @@ function handleGameClick(event) {
       : gameState.targetMode === 'row'
         ? Math.floor(position / 3)
         : position % 3;
-    renderBattle();
+    executeCurrentAction();
   } else if (action === 'select-action') {
     selectAction(control.dataset.actionType);
-  } else if (action === 'confirm-action') {
-    if (gameState.selectedTarget === null || !gameState.currentActor) return;
-    const actor = gameCharacter(gameState.currentActor);
-    const actionType = gameState.currentAction;
-    const targetMode = getActionTargetMode(actor, actionType);
-    const targetLabel = getSelectedTargetLabel(targetMode, gameState.selectedTarget);
-    addLog(`${actor.name}: ${getActionLabel(actor, actionType)} → ${targetLabel}. Efeitos e dano ainda não aplicados nesta prévia.`);
-    gameState.selectedActors.push(gameState.currentActor);
-    gameState.currentActor = null;
-    gameState.currentAction = 'basic';
-    gameState.selectedTarget = null;
-    if (gameState.selectedActors.length >= Math.min(3, gameState.playerSlots.filter(Boolean).length)) {
-      gameState.phase = 'select';
-      endActiveTurn();
-      return;
-    }
-    gameState.phase = 'select';
-    renderBattle();
   }
 }
 
