@@ -58,9 +58,9 @@ function renderBoard(containerId, teamNames, slots, options) {
   container.innerHTML = slots.map((name, position) => {
     const character = name ? gameCharacter(name) : null;
     const hasActed = Boolean(name && options.actedActors?.includes(name));
-    const targetable = Boolean(options.targetMode && character);
+    const targetable = options.targetMode === 'single' && Boolean(character);
     const isSelected = options.targetMode === 'area'
-      ? options.selectedTarget === 'all' && Boolean(character)
+      ? options.selectedTarget === 'all'
       : options.selectedTarget === (
         options.targetMode === 'single'
           ? position
@@ -68,7 +68,9 @@ function renderBoard(containerId, teamNames, slots, options) {
             ? Math.floor(position / 3)
             : position % 3
       );
-    const selectableTarget = targetable && (options.selectedTarget === null || isSelected);
+    const selectableTarget = options.targetMode === 'single'
+      ? targetable && (options.selectedTarget === null || isSelected)
+      : ['row', 'column'].includes(options.targetMode) && (options.selectedTarget === null || isSelected);
     const clickable = options.targetMode
       ? Boolean(options.targetMode !== 'area' && options.clickAction && selectableTarget)
       : options.clickAction && (options.clickAction === 'select-actor'
@@ -80,10 +82,12 @@ function renderBoard(containerId, teamNames, slots, options) {
       options.selectedActor === name ? 'actor-selected' : '',
       hasActed ? 'actor-acted' : '',
       options.selectedPlacement === name ? 'placement-selected' : '',
-      options.targetMode && selectableTarget ? 'targetable' : '',
+      options.targetMode === 'area' ? 'area-target' : '',
+      ['row', 'column'].includes(options.targetMode) ? 'line-target' : '',
+      selectableTarget && targetable ? 'targetable' : '',
       options.targetMode && isSelected ? 'target-selected' : ''
     ].filter(Boolean).join(' ');
-    const tileClasses = ['battle-tile', options.targetMode && isSelected ? 'target-line-selected' : ''].filter(Boolean).join(' ');
+    const tileClasses = 'battle-tile';
     const action = clickable ? `data-game-action="${options.clickAction}"` : '';
     const boardSide = options.boardSide ? `data-side="${options.boardSide}"` : '';
     const characterName = name ? `data-name="${escapeGameText(name)}"` : '';
@@ -187,10 +191,10 @@ function renderActionPicker() {
       ? `${actor.ultimate.desc} (efeito e disponibilidade pendentes de definição)`
       : `${actor.skills[Number(currentAction.slice(-1))].desc} (efeito pendente de definição)`;
   const targetDescription = targetMode === 'single'
-    ? 'Clique em um personagem inimigo no tabuleiro.'
+    ? 'Passe o mouse sobre um personagem inimigo para destacar o alvo e clique para selecionar.'
     : targetMode === 'area'
-      ? 'Todos os inimigos ocupados estão marcados. Confirme para registrar o uso do poder.'
-      : `Passe o mouse sobre um inimigo para ver a ${targetMode === 'row' ? 'linha horizontal' : 'linha vertical'}; clique em um inimigo dessa linha para selecioná-la.`;
+      ? 'Todos os quadrados do tabuleiro inimigo estão marcados. Confirme para registrar o uso do poder.'
+      : `Passe o mouse sobre qualquer quadrado para destacar a ${targetMode === 'row' ? 'linha horizontal' : 'linha vertical'}, mesmo que esteja vazia; clique em qualquer quadrado dessa linha para selecioná-la.`;
   const required = Math.min(3, gameState.playerSlots.filter(Boolean).length);
   picker.innerHTML = `<div class="action-picker-heading"><small>AÇÃO ${gameState.selectedActors.length + 1} DE ${required}</small><h3>${escapeGameText(actorName)}</h3><p>Escolha uma habilidade e confira os alvos marcados no tabuleiro.</p></div>
       <div class="ability-bar" role="group" aria-label="Escolha uma habilidade">${actionButtons(actor, currentAction)}</div>
@@ -366,7 +370,7 @@ function handleGameClick(event) {
     renderBattle();
   } else if (action === 'select-target') {
     const position = Number(control.dataset.position);
-    if (!gameState.enemySlots[position]) return;
+    if (!gameState.enemySlots[position] && !['row', 'column'].includes(gameState.targetMode)) return;
     gameState.selectedTarget = gameState.targetMode === 'single'
       ? position
       : gameState.targetMode === 'row'

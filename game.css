@@ -47,11 +47,14 @@
 .battle-cell.placement-selected{outline:2px solid #c1a76f;outline-offset:-3px}
 .battle-cell.actor-selected{outline:3px solid #d5bd79;outline-offset:-4px}
 .battle-cell.actor-acted{filter:saturate(.35);opacity:.45}
-.battle-cell.targetable{border:3px solid #58d477;box-shadow:inset 0 0 0 1px #58d47755}
-.battle-cell.targetable:not(:disabled):hover{border-color:#83f39c}
-.battle-cell.target-selected{outline:3px solid #83f39c;outline-offset:-4px}
-.battle-tile.target-preview .battle-cell{border-color:#e5cc91;box-shadow:inset 0 0 0 2px #e5cc9180}
-#gameBattle .battle-tile.target-preview .battle-cell.empty-cell,#gameBattle .battle-tile.target-line-selected .battle-cell.empty-cell{visibility:visible;border:2px solid #e5cc91;background:#c1a76f35}
+@property --target-border-angle{syntax:'<angle>';inherits:false;initial-value:0deg}
+@keyframes targetable-border-rotate{to{--target-border-angle:1turn}}
+.battle-cell.targetable:not(:disabled):hover,.battle-cell.target-selected,.battle-tile.target-preview .battle-cell{border:3px solid transparent}
+.battle-cell.targetable:not(:disabled):hover::before,.battle-cell.target-selected::before,.battle-tile.target-preview .battle-cell::before{content:'';position:absolute;z-index:3;inset:0;padding:3px;background:conic-gradient(from var(--target-border-angle),#facc15,#fb923c,#f97316,#c2410c,#fbbf24,#facc15);-webkit-mask:linear-gradient(#fff 0 0) content-box,linear-gradient(#fff 0 0);-webkit-mask-composite:xor;mask-composite:exclude;animation:targetable-border-rotate 4s linear infinite;pointer-events:none}
+.battle-cell.line-target:not(:disabled):hover{border:3px solid transparent}
+#gameBattle .battle-cell.area-target.empty-cell,#gameBattle .battle-cell.line-target.empty-cell{visibility:visible;border:3px solid transparent;background:transparent}
+#gameBattle .battle-cell.area-target.empty-cell .battle-cell-number,#gameBattle .battle-cell.line-target.empty-cell .battle-cell-number{display:none}
+@media(prefers-reduced-motion:reduce){.battle-cell.targetable:not(:disabled):hover::before,.battle-cell.target-selected::before,.battle-tile.target-preview .battle-cell::before{background:#facc15;animation:none}}
 .placement-roster{display:flex;flex-wrap:wrap;gap:7px;margin-top:12px}
 .placement-count{display:block;margin-bottom:8px;color:#93a3b8;font-size:9px;text-align:center}
 .placement-chip{display:flex;align-items:center;gap:7px;padding:5px 8px;border:1px solid #34465d;background:#131f31;color:#dce4ef;font-size:9px;cursor:pointer}
