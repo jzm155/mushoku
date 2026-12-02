@@ -59,16 +59,18 @@ function renderBoard(containerId, teamNames, slots, options) {
     const character = name ? gameCharacter(name) : null;
     const hasActed = Boolean(name && options.actedActors?.includes(name));
     const targetable = Boolean(options.targetMode && character);
-    const isSelected = options.selectedTarget === (
-      options.targetMode === 'single' || options.targetMode === 'area'
-        ? position
-        : options.targetMode === 'row'
-          ? Math.floor(position / 3)
-          : position % 3
-    );
+    const isSelected = options.targetMode === 'area'
+      ? options.selectedTarget === 'all' && Boolean(character)
+      : options.selectedTarget === (
+        options.targetMode === 'single'
+          ? position
+          : options.targetMode === 'row'
+            ? Math.floor(position / 3)
+            : position % 3
+      );
     const selectableTarget = targetable && (options.selectedTarget === null || isSelected);
     const clickable = options.targetMode
-      ? Boolean(options.clickAction && selectableTarget)
+      ? Boolean(options.targetMode !== 'area' && options.clickAction && selectableTarget)
       : options.clickAction && (options.clickAction === 'select-actor'
         ? Boolean(name && !hasActed)
         : !name || options.allowOccupied);
@@ -81,6 +83,7 @@ function renderBoard(containerId, teamNames, slots, options) {
       options.targetMode && selectableTarget ? 'targetable' : '',
       options.targetMode && isSelected ? 'target-selected' : ''
     ].filter(Boolean).join(' ');
+    const tileClasses = ['battle-tile', options.targetMode && isSelected ? 'target-line-selected' : ''].filter(Boolean).join(' ');
     const action = clickable ? `data-game-action="${options.clickAction}"` : '';
     const boardSide = options.boardSide ? `data-side="${options.boardSide}"` : '';
     const characterName = name ? `data-name="${escapeGameText(name)}"` : '';
@@ -91,9 +94,9 @@ function renderBoard(containerId, teamNames, slots, options) {
     const content = character
       ? `<img src="${character.portrait}" alt=""><span class="battle-cell-position">${position + 1}</span>`
       : `<span class="battle-cell-number">${position + 1}</span>`;
-    const element = clickable || (options.targetMode && selectableTarget);
+    const element = clickable || (options.targetMode && options.targetMode !== 'area' && selectableTarget);
     const resourcePanel = resources ? `<div class="battle-tile-resources">${resources}</div>` : '';
-    return `<div class="battle-tile"><button class="${classes}" type="button" ${element ? '' : 'disabled'} ${action} ${boardSide} ${characterName} ${positionData} aria-label="Posição ${position + 1}${character ? `: ${escapeGameText(character.name)}${hasActed ? ', já agiu nesta rodada' : ''}` : ', vazia'}">${content}</button>${resourcePanel}</div>`;
+    return `<div class="${tileClasses}"><button class="${classes}" type="button" ${element ? '' : 'disabled'} ${action} ${boardSide} ${characterName} ${positionData} aria-label="Posição ${position + 1}${character ? `: ${escapeGameText(character.name)}${hasActed ? ', já agiu nesta rodada' : ''}` : ', vazia'}">${content}</button>${resourcePanel}</div>`;
   }).join('');
   container.setAttribute('data-team-size', String(teamNames.length));
 }
@@ -150,7 +153,7 @@ function renderBattleBoards() {
     boardSide: 'player'
   });
   renderBoard('enemyBattleBoard', gameState.enemyTeam, gameState.enemySlots, {
-    clickAction: isChoosingTarget ? 'select-target' : null,
+    clickAction: isChoosingTarget && gameState.targetMode !== 'area' ? 'select-target' : null,
     allowOccupied: true,
     targetMode: isChoosingTarget ? gameState.targetMode : null,
     selectedTarget: isChoosingTarget ? gameState.selectedTarget : null,
@@ -186,14 +189,14 @@ function renderActionPicker() {
   const targetDescription = targetMode === 'single'
     ? 'Clique em um personagem inimigo no tabuleiro.'
     : targetMode === 'area'
-      ? 'Selecione uma posição atingida no tabuleiro inimigo.'
-      : `Clique em uma ${targetMode === 'row' ? 'linha horizontal' : 'linha vertical'} do tabuleiro inimigo.`;
+      ? 'Todos os inimigos ocupados estão marcados. Confirme para registrar o uso do poder.'
+      : `Passe o mouse sobre um inimigo para ver a ${targetMode === 'row' ? 'linha horizontal' : 'linha vertical'}; clique em um inimigo dessa linha para selecioná-la.`;
   const required = Math.min(3, gameState.playerSlots.filter(Boolean).length);
-  picker.innerHTML = `<div class="action-picker-heading"><small>AÇÃO ${gameState.selectedActors.length + 1} DE ${required}</small><h3>${escapeGameText(actorName)}</h3><p>Escolha uma habilidade e depois selecione o alvo.</p></div>
+  picker.innerHTML = `<div class="action-picker-heading"><small>AÇÃO ${gameState.selectedActors.length + 1} DE ${required}</small><h3>${escapeGameText(actorName)}</h3><p>Escolha uma habilidade e confira os alvos marcados no tabuleiro.</p></div>
       <div class="ability-bar" role="group" aria-label="Escolha uma habilidade">${actionButtons(actor, currentAction)}</div>
       <p class="game-action-description">${actionDescription}</p>
       <p class="game-target-mode">Formato de alvo: <strong>${targetModeLabels[targetMode]}</strong></p><p class="target-help">${targetDescription}</p>
-      <button class="game-primary" type="button" data-game-action="confirm-action" ${gameState.selectedTarget === null ? 'disabled' : ''}>Registrar ação <span>→</span></button>`;
+      <button class="game-primary" type="button" data-game-action="confirm-action" ${gameState.selectedTarget === null ? 'disabled' : ''}>${targetMode === 'area' ? 'Usar poder em todos' : 'Registrar ação'} <span>→</span></button>`;
 }
 
 function getActionTargetMode(actor, actionType) {
@@ -209,7 +212,7 @@ function selectAction(actionType) {
   if (!actor || !isValidAction) return;
   gameState.currentAction = actionType;
   gameState.targetMode = getActionTargetMode(actor, actionType);
-  gameState.selectedTarget = null;
+  gameState.selectedTarget = gameState.targetMode === 'area' ? 'all' : null;
   renderBattle();
 }
 
@@ -242,9 +245,29 @@ function startBattle() {
 
 function getSelectedTargetLabel(mode, target) {
   if (mode === 'single') return gameState.enemySlots[target];
-  if (mode === 'area') return `área na posição ${target + 1}`;
+  if (mode === 'area') return `todos os inimigos (${gameState.enemySlots.filter(Boolean).join(', ')})`;
   if (mode === 'row') return `linha ${target + 1}`;
   return `coluna ${target + 1}`;
+}
+
+function handleTargetPreview(event) {
+  const board = document.getElementById('enemyBattleBoard');
+  if (gameState.stage !== 'battle' || gameState.phase !== 'resolve' || gameState.activeSide !== 'player'
+    || !['row', 'column'].includes(gameState.targetMode)) return;
+  const cell = event.target.closest('.battle-cell[data-position]');
+  if (!cell || !board.contains(cell)) return;
+  const position = Number(cell.dataset.position);
+  const targetIndex = gameState.targetMode === 'row' ? Math.floor(position / 3) : position % 3;
+  board.querySelectorAll('.battle-tile').forEach((tile, index) => {
+    const tileIndex = gameState.targetMode === 'row' ? Math.floor(index / 3) : index % 3;
+    tile.classList.toggle('target-preview', tileIndex === targetIndex);
+  });
+}
+
+function clearTargetPreview(event) {
+  const board = document.getElementById('enemyBattleBoard');
+  if (event.relatedTarget instanceof Node && board.contains(event.relatedTarget)) return;
+  board.querySelectorAll('.battle-tile.target-preview').forEach(tile => tile.classList.remove('target-preview'));
 }
 
 function getActionLabel(actor, value) {
@@ -344,7 +367,7 @@ function handleGameClick(event) {
   } else if (action === 'select-target') {
     const position = Number(control.dataset.position);
     if (!gameState.enemySlots[position]) return;
-    gameState.selectedTarget = gameState.targetMode === 'single' || gameState.targetMode === 'area'
+    gameState.selectedTarget = gameState.targetMode === 'single'
       ? position
       : gameState.targetMode === 'row'
         ? Math.floor(position / 3)
@@ -358,7 +381,7 @@ function handleGameClick(event) {
     const actionType = gameState.currentAction;
     const targetMode = getActionTargetMode(actor, actionType);
     const targetLabel = getSelectedTargetLabel(targetMode, gameState.selectedTarget);
-    addLog(`${actor.name}: ${getActionLabel(actor, actionType)} → ${targetLabel}. Nenhum efeito aplicado.`);
+    addLog(`${actor.name}: ${getActionLabel(actor, actionType)} → ${targetLabel}. Efeitos e dano ainda não aplicados nesta prévia.`);
     gameState.selectedActors.push(gameState.currentActor);
     gameState.currentActor = null;
     gameState.currentAction = 'basic';
@@ -389,6 +412,8 @@ function handleGameKeydown(event) {
 }
 
 gameRoot.addEventListener('click', handleGameClick);
+gameRoot.addEventListener('pointerover', handleTargetPreview);
+gameRoot.addEventListener('pointerout', clearTargetPreview);
 document.addEventListener('keydown', handleGameKeydown);
 
 window.initGameView = function initGameView() {
