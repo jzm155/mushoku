@@ -7,9 +7,10 @@
 .game-stage-title p{margin:5px 0 0;color:var(--muted);font-size:12px}
 .game-stage-title>div>small,.battle-status>div>small,.action-picker-heading>small{color:#c1a76f;font-size:9px;font-weight:800;letter-spacing:1.7px}
 .game-stage-title>b{color:#e5cc91;font:700 20px 'Playfair Display',serif}
+.game-filters{display:flex;gap:5px;flex-wrap:wrap}
 .game-roster{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:9px;margin:18px 0}
-.game-roster-card{display:flex;align-items:center;gap:10px;min-width:0;padding:8px;border:1px solid #293b55;background:#131f31;color:var(--text);text-align:left;cursor:pointer}
-.game-roster-card:hover,.game-roster-card.chosen{border-color:#b9a16c;background:#202b3d}
+.game-roster-card{--accent:#a99aff;display:flex;align-items:center;gap:10px;min-width:0;padding:8px;border:1px solid color-mix(in srgb,var(--accent) 55%,#293b55);background:#131f31;color:var(--text);text-align:left;cursor:pointer}
+.game-roster-card:hover,.game-roster-card.chosen{border-color:var(--accent);background:#202b3d}
 .game-roster-card img{width:42px;height:42px;object-fit:cover;background:#0b1422}
 .game-roster-card span{display:block;min-width:0;flex:1}
 .game-roster-card strong,.game-roster-card small{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
@@ -94,6 +95,7 @@
   .game-stage{padding:14px}
   .game-notice{display:block}
   .game-notice strong{display:block;margin-bottom:5px}
+  .game-filters{overflow:auto;flex-wrap:nowrap}
   .game-roster{grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}
   .game-roster-card{gap:7px;padding:6px}
   .game-roster-card img{width:34px;height:34px}

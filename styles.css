@@ -44,3 +44,7 @@ body{
   .character .meta{font-size:9px;line-height:1.4}
   .character .role{top:7px;right:7px;font-size:8px;padding:4px 6px}
 }
+#gameFilters button{border:1px solid transparent;background:transparent;color:#91a2ba;padding:8px 12px;border-radius:3px;font-size:11px;cursor:pointer}
+#gameFilters button:hover{background:#18263b;color:white}
+#gameFilters button.selected{background:#342e4d;border-color:#74658b;color:#efe8cf}
+@media(max-width:650px){#gameFilters{overflow:auto;flex-wrap:nowrap}#gameFilters button{white-space:nowrap}}

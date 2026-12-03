@@ -20,6 +20,7 @@ const portraits = {
   'Linia Dedoldia':'imagens/perfil/linia.png',
   'Pursena Adoldia':'imagens/perfil/pursena.png'
 };
+const roleColors={Guerreiro:'#f0a36f',Mago:'#a99aff',Suporte:'#69d5b2',Tanque:'#7db7f5'};
 const targetModeLabels = {
   single: 'Alvo individual',
   area: 'Área',

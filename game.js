@@ -18,6 +18,7 @@ const gameState = {
 };
 
 const gameRoot = document.getElementById('gameView');
+let gameRoleFilter = 'Todos';
 
 function gameCharacter(name) {
   return characters.find(character => character.name === name);
@@ -42,9 +43,12 @@ function renderResourceBar(label, value, resourceType) {
 
 function renderGameRoster() {
   document.getElementById('teamCount').textContent = `${gameState.selected.length} / 5`;
-  document.getElementById('gameRoster').innerHTML = characters.map(character => {
+  const filteredCharacters = characters
+    .filter(character => gameRoleFilter === 'Todos' || character.role === gameRoleFilter)
+    .sort((first, second) => first.name.localeCompare(second.name, 'pt-BR'));
+  document.getElementById('gameRoster').innerHTML = filteredCharacters.map(character => {
     const isSelected = gameState.selected.includes(character.name);
-    return `<button class="game-roster-card${isSelected ? ' chosen' : ''}" type="button" data-game-action="toggle-team" data-name="${escapeGameText(character.name)}" aria-pressed="${isSelected}">
+    return `<button class="game-roster-card${isSelected ? ' chosen' : ''}" style="--accent:${roleColors[character.role]}" type="button" data-game-action="toggle-team" data-name="${escapeGameText(character.name)}" aria-pressed="${isSelected}">
       <img src="${character.portrait}" alt="" loading="lazy">
       <span><strong>${escapeGameText(character.name)}</strong><small>${escapeGameText(character.role)}</small></span>
       <b>${isSelected ? '✓' : '+'}</b>
@@ -146,10 +150,10 @@ function actionButtons(character, selectedAction) {
 }
 
 function renderBattleBoards() {
-  const isChoosingActor = gameState.activeSide === 'player' && gameState.phase === 'select';
+  const canChooseActor = gameState.activeSide === 'player' && ['select', 'resolve'].includes(gameState.phase);
   const isChoosingTarget = gameState.activeSide === 'player' && gameState.phase === 'resolve';
   renderBoard('playerBattleBoard', gameState.selected, gameState.playerSlots, {
-    clickAction: isChoosingActor ? 'select-actor' : null,
+    clickAction: canChooseActor ? 'select-actor' : null,
     allowOccupied: true,
     selectedActor: gameState.currentActor,
     actedActors: gameState.selectedActors,
@@ -201,7 +205,7 @@ function renderActionPicker() {
       ? 'Todos os quadrados do tabuleiro inimigo serão atingidos. A ação executa imediatamente ao escolher esta habilidade.'
       : `Passe o mouse sobre qualquer quadrado para destacar a ${targetMode === 'row' ? 'linha horizontal' : 'linha vertical'}, mesmo que esteja vazia; clique em qualquer quadrado dessa linha para executar a ação.`;
   const required = Math.min(3, gameState.playerSlots.filter(Boolean).length);
-  picker.innerHTML = `<div class="action-picker-heading"><small>AÇÃO ${gameState.selectedActors.length + 1} DE ${required}</small><h3>${escapeGameText(actorName)}</h3><p>Escolha uma habilidade e confira os alvos marcados no tabuleiro.</p></div>
+  picker.innerHTML = `<div class="action-picker-heading"><small>AÇÃO ${gameState.selectedActors.length + 1} DE ${required}</small><h3>${escapeGameText(actorName)}</h3><p>Escolha uma habilidade e confira os alvos marcados no tabuleiro. Clique em outro aliado para trocar o atacante antes de executar.</p></div>
       <p class="game-action-description">${actionDescription}</p>
       <p class="game-target-mode">Formato de alvo: <strong>${targetModeLabels[targetMode]}</strong></p><p class="target-help">${targetDescription}</p>`;
 }
@@ -351,6 +355,18 @@ function finishRound() {
 }
 
 function handleGameClick(event) {
+  const filter = event.target.closest('[data-game-filter]');
+  if (filter && gameRoot.contains(filter)) {
+    gameRoleFilter = filter.dataset.gameFilter;
+    document.querySelectorAll('#gameFilters button').forEach(button => {
+      const isSelected = button === filter;
+      button.classList.toggle('selected', isSelected);
+      button.setAttribute('aria-pressed', String(isSelected));
+    });
+    renderGameRoster();
+    return;
+  }
+
   const control = event.target.closest('[data-game-action]');
   if (!control || !gameRoot.contains(control)) return;
   const action = control.dataset.gameAction;
@@ -388,7 +404,7 @@ function handleGameClick(event) {
     document.getElementById('gameBattle').classList.remove('hidden');
     startBattle();
   } else if (action === 'select-actor') {
-    if (gameState.phase !== 'select' || gameState.activeSide !== 'player' || !name) return;
+    if (!['select', 'resolve'].includes(gameState.phase) || gameState.activeSide !== 'player' || !name) return;
     if (gameState.selectedActors.includes(name) || gameState.selectedActors.length >= Math.min(3, gameState.playerSlots.filter(Boolean).length)) return;
     gameState.currentActor = name;
     gameState.phase = 'resolve';
