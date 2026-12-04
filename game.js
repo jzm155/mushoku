@@ -54,7 +54,7 @@ function renderGameRoster() {
       <b>${isSelected ? '✓' : '+'}</b>
     </button>`;
   }).join('');
-  document.getElementById('toPlacement').disabled = gameState.selected.length === 0;
+  document.getElementById('toPlacement').disabled = gameState.selected.length !== 5;
 }
 
 function renderBoard(containerId, teamNames, slots, options) {
@@ -181,9 +181,7 @@ function renderActionPicker() {
   }
 
   if (gameState.phase === 'select') {
-    const required = Math.min(3, gameState.playerSlots.filter(Boolean).length);
-    picker.innerHTML = `<div class="action-picker-heading"><small>AÇÃO ${gameState.selectedActors.length + 1} DE ${required}</small><h3>Quem vai agir agora?</h3><p>Escolha um personagem no seu tabuleiro. Depois de usar uma ação, escolha o próximo.</p></div>
-      <p class="actor-count">${gameState.selectedActors.length} / ${required} ações realizadas</p>`;
+    picker.innerHTML = '';
     return;
   }
 
@@ -380,7 +378,7 @@ function handleGameClick(event) {
     }
     renderGameRoster();
   } else if (action === 'to-placement') {
-    if (gameState.selected.length === 0) return;
+    if (gameState.selected.length !== 5) return;
     gameState.enemyTeam = characters.filter(character => !gameState.selected.includes(character.name)).slice(0, gameState.selected.length).map(character => character.name);
     gameState.enemySlots = Array(9).fill(null);
     [0, 2, 4, 6, 8].slice(0, gameState.enemyTeam.length).forEach((position, index) => { gameState.enemySlots[position] = gameState.enemyTeam[index]; });

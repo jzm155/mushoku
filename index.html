@@ -60,12 +60,8 @@
       <div id="empty" class="empty hidden">Nenhum personagem encontrado.</div>
     </section>
     <section id="gameView" class="view hidden">
-      <div class="heading game-heading">
-        <div><small>CAMPO DE BATALHA</small><h1>Batalha tática 3x3</h1><p>Monte sua equipe e acompanhe o fluxo de uma batalha por turnos.</p></div>
-      </div>
-      <div class="game-notice"><strong>Prévia tática</strong><span>O formato de alvo é classificado por habilidade. Dano, custos, recargas e efeitos ainda não estão definidos. As barras de vida e mana exibem os valores iniciais e não mudam nesta prévia. As ações ficam registradas, mas não aplicam efeitos nem eliminam personagens. O computador registra ataques básicos com até três personagens; ainda não usa estratégia.</span></div>
       <div id="gameSetup" class="game-stage">
-        <div class="game-stage-title"><div><small>ETAPA 1</small><h2>Escolha sua equipe</h2><p>Selecione até cinco personagens. O computador usará o mesmo número dos demais.</p></div><b id="teamCount">0 / 5</b></div>
+        <div class="game-stage-title"><div><small>ETAPA 1</small><h2>Escolha sua equipe</h2><p>Selecione cinco personagens para sua equipe; o computador também terá cinco.</p></div><b id="teamCount">0 / 5</b></div>
         <div id="gameFilters" class="game-filters" role="group" aria-label="Filtrar personagens por classe"><button class="selected" type="button" data-game-filter="Todos" aria-pressed="true">Todos</button><button type="button" data-game-filter="Guerreiro" aria-pressed="false">Guerreiro</button><button type="button" data-game-filter="Mago" aria-pressed="false">Mago</button><button type="button" data-game-filter="Suporte" aria-pressed="false">Suporte</button><button type="button" data-game-filter="Tanque" aria-pressed="false">Tanque</button></div>
         <div id="gameRoster" class="game-roster"></div>
         <button id="toPlacement" class="game-primary" type="button" disabled>Continuar para posicionamento <span>→</span></button>
@@ -74,9 +70,10 @@
         <div class="game-stage-title"><div><small>ETAPA 2</small><h2>Posicione sua equipe</h2><p>Escolha um personagem e depois uma posição vazia. As posições ficam fixas durante a batalha.</p></div></div>
         <small id="placementCount" class="placement-count">0 / 5 posições</small>
         <div class="board-pair">
-          <section class="battle-side"><div id="playerPlacementBoard" class="battle-board" aria-label="Seu tabuleiro de posicionamento"></div><div id="placementRoster" class="placement-roster"></div></section>
+          <section class="battle-side"><div id="playerPlacementBoard" class="battle-board" aria-label="Seu tabuleiro de posicionamento"></div></section>
           <section class="battle-side"><div id="enemyPlacementBoard" class="battle-board enemy-board" aria-label="Tabuleiro adversário"></div></section>
         </div>
+        <div id="placementRoster" class="placement-roster"></div>
         <button id="startBattle" class="game-primary" type="button" disabled>Iniciar partida <span>→</span></button>
       </div>
       <div id="gameBattle" class="game-stage hidden">
