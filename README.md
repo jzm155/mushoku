@@ -16,5 +16,6 @@ Extraia o ZIP e abra `index.html` no navegador. Não precisa instalar dependênc
 - Busca por nome e filtro por classe.
 - Ficha individual com atributos, passiva, três habilidades, suprema e buff associado.
 - Seções de referência para efeitos de status e buffs.
+- Batalha por turnos com energia inicial 0, ganho de energia por habilidade normal, recargas de 0–4 turnos e suprema que exige 100 energia e a consome por completo.
 
 Os dados são propostas iniciais do RPG, não estatísticas ou habilidades oficiais da obra.

@@ -42,7 +42,7 @@
 .battle-resource-track{height:4px;overflow:hidden;border:1px solid #101820;background:#111923}
 .battle-resource-track span{display:block;width:100%;height:100%}
 .health-resource .battle-resource-track span{background:linear-gradient(90deg,#63c85d,#b3e875)}
-.mana-resource .battle-resource-track span{background:linear-gradient(90deg,#338bd8,#7ddcff)}
+.energy-resource .battle-resource-track span{background:linear-gradient(90deg,#338bd8,#7ddcff)}
 .battle-cell-number{color:#72839c;font:600 19px 'Cinzel','Playfair Display',serif}
 .battle-cell.empty-cell{border-style:dashed;background:#0d1725}
 .battle-cell.placement-selected{outline:2px solid #c1a76f;outline-offset:-3px}
@@ -75,17 +75,15 @@
 .ability-button.selected{border:2px solid #e4c96f;background:linear-gradient(145deg,#51462c,#20283a);box-shadow:0 0 14px #d6bd7840}
 .ability-button.ultimate-button{border-color:#8b6cba;background:linear-gradient(145deg,#40325a,#191b31)}
 .ability-button.ultimate-button.selected{border-color:#d5a5ff;box-shadow:0 0 14px #bb83ff55}
+.ability-button:disabled{opacity:.42;cursor:not-allowed;filter:saturate(.55)}
+.ability-status{max-width:100%;overflow:hidden;color:#e5cc91;font-size:5px;font-weight:700;line-height:1;text-overflow:ellipsis;white-space:nowrap}
 .ability-key{position:absolute;top:2px;left:2px;display:grid;min-width:12px;height:12px;place-items:center;border:1px solid #738098;background:#0a1321;color:#e3c978;font-size:6px;font-weight:800}
 .ability-icon{font-size:14px;line-height:1}
 .ability-name{display:-webkit-box;max-width:100%;overflow:hidden;color:#dce4ef;font-size:6px;font-weight:700;line-height:1.1;text-align:center;text-overflow:ellipsis;-webkit-box-orient:vertical;-webkit-line-clamp:2}
-.game-action-description,.target-help{margin:6px 0;color:#9eacc0;font-size:10px}
-.game-target-mode{margin:10px 0 4px;color:#bec9d8;font-size:10px}
-.game-target-mode strong{color:#d6c488}
-.target-help{color:#d6c488}
 .battle-log-panel{margin-top:18px;padding:16px;border:1px solid #2c3c54;background:#0f1928}
 .battle-log-panel h3{margin-bottom:8px}
-.battle-log{display:flex;max-height:210px;flex-direction:column;gap:7px;overflow:auto;margin:0;padding:0;list-style:none}
-.battle-log li{padding:7px 9px;border-left:2px solid #667a91;background:#172337;color:#b9c5d5;font-size:10px;line-height:1.45}
+.battle-log{display:flex;height:210px;flex-direction:column;gap:7px;overflow-y:auto;overflow-x:hidden;margin:0;padding:0;list-style:none}
+.battle-log li{flex:0 0 auto;padding:7px 9px;border-left:2px solid #667a91;background:#172337;color:#b9c5d5;font-size:10px;line-height:1.45}
 .battle-log li:first-child{border-color:#c1a76f;color:#e5dcc3}
 @media(max-width:850px){
   .game-roster{grid-template-columns:repeat(3,minmax(0,1fr))}
@@ -124,4 +122,20 @@
   body:has(#gamePlacement:not(.hidden)) footer{display:none}
   #gamePlacement.game-stage{padding:8px}
   #gamePlacement .battle-board{width:min(100%,max(80px,calc(100vh - 460px)))}
+}
+@media(min-width:651px){
+  body:has(#gameView:not(.hidden) #gameBattle:not(.hidden)){overflow:hidden}
+  body:has(#gameView:not(.hidden) #gameBattle:not(.hidden)) main{display:flex;height:calc(100vh - 82px);flex-direction:column;overflow:hidden;padding-bottom:0}
+  body:has(#gameView:not(.hidden) #gameBattle:not(.hidden)) #gameView{display:flex;min-height:0;flex:1;flex-direction:column;padding-top:10px}
+  body:has(#gameView:not(.hidden) #gameBattle:not(.hidden)) footer{display:none}
+  #gameBattle.game-stage{display:flex;min-height:0;flex:1;flex-direction:column;overflow:hidden;padding:12px}
+  #gameBattle .battle-status{flex:0 0 auto;padding:10px 14px}
+  #gameBattle .board-pair{min-height:0;flex:1 1 0;align-items:center;overflow:hidden;margin:8px 0;padding:8px 8px 54px}
+  #gameBattle .battle-side{display:flex;min-height:0;align-items:center;justify-content:center}
+  #gameBattle .battle-board{width:min(100%,23vh);max-width:240px}
+  #gameBattle .action-picker{flex:0 0 auto}
+  #gameBattle .battle-log-panel{flex:0 0 auto;margin-top:8px;padding:10px 12px}
+  #gameBattle .battle-log-panel h3{margin-bottom:6px}
+  #gameBattle .battle-log{height:clamp(90px,14vh,130px)}
+  #gameBattle .battle-ability-overlay{bottom:8px}
 }

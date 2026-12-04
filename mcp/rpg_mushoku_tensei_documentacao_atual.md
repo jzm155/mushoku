@@ -20,8 +20,9 @@ universo de *Mushoku Tensei*. Cada personagem possui:
     positivos (buffs).
 
 O objetivo desta etapa é organizar o elenco, os atributos e os kits de
-habilidades. Custos de mana, recargas, fórmulas de dano, cura, escudos e
-regras completas de turno ainda não foram fechados.
+habilidades. Energia inicial, ganhos de energia por habilidade normal,
+recargas normais e o requisito da suprema estão definidos; fórmulas de
+dano, cura, escudos e regras completas de turno ainda não foram fechados.
 
 ## 2. Elenco e classes
 
@@ -64,17 +65,17 @@ O elenco atual possui 20 personagens.
 
 Nanahoshi foi definida como **Suporte**, não como Mago de combate. Sua
 função é trabalhar com portais, teletransporte e manipulação espacial.
-Por isso, sua proposta mantém mana e dano mágico baixos, mas não zerados:
-sua utilidade principal continua vindo de habilidades dimensionais, não
-de lançar magias ofensivas convencionais.
+Sua utilidade principal vem de habilidades dimensionais, não de lançar
+magias ofensivas convencionais.
 
 ## 3. Atributos
 
 Todos os personagens utilizam os mesmos dez atributos:
 
 1.  **Vida:** capacidade de sobrevivência do personagem.
-2.  **Mana:** recurso utilizado para executar habilidades que dependem
-    de energia mágica.
+2.  **Energia:** recurso de combate que começa em 0 e pode chegar a 100.
+    Habilidades normais concedem energia; a suprema exige 100 e consome
+    toda a energia ao ser usada.
 3.  **Defesa:** capacidade de reduzir dano físico recebido.
 4.  **Resistência Mágica:** capacidade de reduzir dano mágico recebido.
 5.  **Dano Físico:** potencial ofensivo de ataques físicos.
@@ -95,7 +96,7 @@ os demais valores refletem as forças e fraquezas de cada função.
 ### 3.3 Filosofia de balanceamento
 
 - **Guerreiros:** destacam-se em dano físico, precisão, evasão e críticos.
-- **Magos:** destacam-se em mana, dano mágico, resistência mágica e precisão.
+- **Magos:** destacam-se em dano mágico, resistência mágica e precisão.
 - **Suportes:** apresentam sobrevivência intermediária e atributos voltados
   a cura, proteção, controle e utilidade.
 - **Tanques:** possuem vida, defesa e resistência elevadas, mas menor evasão
@@ -106,48 +107,48 @@ os demais valores refletem as forças e fraquezas de cada função.
 ### 3.2 Atributos balanceados por personagem
 
   ------------------------------------------------------------------------------------------------------
-  Personagem     Vida   Mana   Defesa     Res.     Dano     Dano   Evasão   Precisão    Acerto   Crítico
+  Personagem     Vida   Energia Defesa     Res.     Dano     Dano   Evasão   Precisão    Acerto   Crítico
                                         Mágica   Físico   Mágico                       Crítico     Power
   ------------ ------ ------ -------- -------- -------- -------- -------- ---------- --------- ---------
-  Rudeus           68     88       48       76       46       90       52         88         5        10
+  Rudeus           68      0       48       76       46       90       52         88         5        10
 
-  Roxy             62     86       44       80       38       88       58         90         5        10
+  Roxy             62      0       44       80       38       88       58         90         5        10
 
-  Sylphiette       70     82       58       82       42       78       68         84         5        10
+  Sylphiette       70      0       58       82       42       78       68         84         5        10
 
-  Eris             82     32       68       52       88       18       78         88         5        10
+  Eris             82      0       68       52       88       18       78         88         5        10
 
-  Orsted           88     88       78       88       90       82       82         94         5        10
+  Orsted           88      0       78       88       90       82       82         94         5        10
 
-  Paul             76     38       62       48       82       20       76         86         5        10
+  Paul             76      0       62       48       82       20       76         86         5        10
 
-  Zenith           64     78       48       78       28       68       45         76         5        10
+  Zenith           64      0       48       78       28       68       45         76         5        10
 
-  Ruijerd          88     42       82       72       86       24       72         86         5        10
+  Ruijerd          88      0       82       72       86       24       72         86         5        10
 
-  Nanahoshi        48     20       38       52       20       24       62         70         5        10
+  Nanahoshi        48      0       38       52       20       24       62         70         5        10
 
-  Ghislaine        82     32       72       56       90       18       86         92         5        10
+  Ghislaine        82      0       72       56       90       18       86         92         5        10
 
-  Kishirika        68     84       50       82       32       86       54         86         5        10
+  Kishirika        68      0       50       82       32       86       54         86         5        10
 
-  Luke             72     46       68       58       76       38       72         82         5        10
+  Luke             72      0       68       58       76       38       72         82         5        10
 
-  Atofe            86     48       84       78       84       38       48         72         5        10
+  Atofe            86      0       84       78       84       38       48         72         5        10
 
-  Badigadi         88     62       86       82       86       58       42         68         5        10
+  Badigadi         88      0       86       82       86       58       42         68         5        10
 
-  Laplace          86     92       76       88       78       92       78         92         5        10
+  Laplace          86      0       76       88       78       92       78         92         5        10
 
-  Perugius         76     88       68       82       48       86       58         86         5        10
+  Perugius         76      0       68       82       48       86       58         86         5        10
 
-  Aisha            62     74       52       68       42       66       74         82         5        10
+  Aisha            62      0       52       68       42       66       74         82         5        10
 
-  Norn             66     58       62       64       38       52       58         78         5        10
+  Norn             66      0       62       64       38       52       58         78         5        10
 
-  Linia            80     38       66       52       84       20       82         84         5        10
+  Linia            80      0       66       52       84       20       82         84         5        10
 
-  Pursena          78     54       70       62       80       48       74         82         5        10
+  Pursena          78      0       70       62       80       48       74         82         5        10
   ------------------------------------------------------------------------------------------------------
 
 ## 4. Estrutura de habilidades
@@ -162,9 +163,9 @@ Cada personagem tem cinco componentes de combate:
 -   **Suprema:** habilidade de maior impacto, normalmente mais poderosa
     ou decisiva.
 
-As descrições atuais definem o conceito e o efeito pretendido. Ainda não
-foram definidos valores exatos de dano, cura, duração, custo de mana ou
-tempo de recarga.
+As descrições atuais definem o conceito e o efeito pretendido. Os ganhos
+de energia e as recargas das habilidades normais estão definidos por
+habilidade; valores exatos de dano, cura e duração ainda não foram definidos.
 
 ## 5. Personagens e kits de habilidades
 
@@ -283,7 +284,7 @@ tempo de recarga.
     alvo.
 -   **H2 --- Olho da Previsão:** prevê ataques e reduz a precisão
     inimiga.
--   **H3 --- Olho da Absorção:** drena mana do inimigo.
+-   **H3 --- Olho da Absorção:** drena energia do inimigo.
 -   **Suprema --- Olhos da Imperatriz Demoníaca:** ativa vários poderes
     oculares simultaneamente.
 
@@ -451,7 +452,7 @@ ainda precisam ser testados.
 
 Além dos efeitos listados, os kits já mencionam:
 
--   **Drenagem de mana:** remove mana do alvo e pode transferi-la ou
+-   **Drenagem de energia:** remove energia do alvo e pode transferi-la ou
     não, conforme a habilidade.
 -   **Redução de dano:** diminui o dano causado pelo alvo ou recebido
     pelo aliado.
@@ -488,7 +489,8 @@ recuperação.
 
   Regeneração                         Recupera vida continuamente.
 
-  Regeneração de Mana                 Recupera mana ao longo dos turnos.
+  Ganho de Energia                    Aumenta a energia recebida ao usar
+                                      habilidades normais.
 
   Escudo                              Absorve dano antes que ele reduza a
                                       vida.
@@ -642,16 +644,14 @@ sistema de combate jogável, ainda é necessário definir:
 -   Fórmula de dano mágico.
 -   Fórmula de redução por Defesa e Resistência Mágica.
 -   Fórmula de acerto, evasão e crítico.
--   Quantidade inicial e máxima de mana.
--   Custo de mana de cada habilidade.
--   Recuperação de mana e vida.
+-   Ganhos de energia para habilidades futuras ou fontes alternativas.
+-   Recuperação de vida.
 -   Valores de cura e escudo.
 
 ### 10.3 Habilidades
 
 -   Dano exato de cada habilidade.
 -   Duração exata de buffs e debuffs.
--   Tempo de recarga de cada habilidade.
 -   Alcance e área de cada habilidade.
 -   Regras de acúmulo de efeitos.
 -   Regras de interação entre efeitos conflitantes.
@@ -681,7 +681,7 @@ sistema de combate jogável, ainda é necessário definir:
   Efeitos negativos           Lista inicial e durações sugeridas
   Buffs                       Lista inicial e distribuição por personagem
   Limites de balanceamento    Parâmetros provisórios definidos
-  Custos de mana e recargas   Pendente
+  Energia e recargas normais Definidas por habilidade; suprema exige 100
   Fórmulas de combate         Pendente
   Regras completas de turno   Pendente
   Testes de balanceamento     Pendente

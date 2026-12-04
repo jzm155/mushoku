@@ -101,8 +101,12 @@ As categorias de ação previstas são:
 -   Habilidade 3.
 -   Habilidade suprema, quando disponível.
 
-Os detalhes de custos, condições de uso, recargas e funcionamento de
-cada ação ainda serão definidos.
+Cada personagem começa a batalha com 0 de energia. Usar uma habilidade
+normal concede a quantidade de energia definida para aquela habilidade,
+até o limite de 100. Ataques básicos não concedem energia. As habilidades
+normais têm recargas individuais de 0 a 4 turnos; a recarga diminui no
+início do próximo turno do personagem. A suprema exige 100 de energia e,
+ao ser usada, consome toda a energia.
 
 ## 6. Seleção de alvos e áreas de habilidade
 
@@ -179,7 +183,7 @@ ainda não possuem regras fechadas.
 A estrutura sugerida para os personagens inclui:
 
 -   Vida.
--   Mana.
+-   Energia (começa em 0; máximo de 100).
 -   Ataque físico.
 -   Defesa física.
 -   Poder mágico.
@@ -198,11 +202,9 @@ Ainda será necessário definir:
 
 -   Fórmulas de dano físico e mágico.
 -   Funcionamento da defesa e da resistência mágica.
--   Custos de mana.
--   Recuperação de mana.
 -   Alcance das habilidades.
 -   Condições e restrições de uso.
--   Duração e recarga das habilidades.
+-   Duração das habilidades e efeitos.
 -   Ordem de aplicação dos efeitos.
 
 ### 8.3. Efeitos e condições
@@ -268,6 +270,8 @@ vantagens entre personagens.
                                       ou linha vertical
 
   Alvos de habilidades em área        Somente inimigos
+
+  Energia inicial                     0 para todos os personagens
 
   Condição de vitória                 Eliminar todos os personagens
                                       adversários
