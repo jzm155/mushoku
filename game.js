@@ -15,12 +15,19 @@ const gameState = {
   targetMode: 'single',
   selectedTarget: null,
   combatants: { player: {}, computer: {} },
+  pendingHitFeedback: [],
   log: []
 };
 
 const gameRoot = document.getElementById('gameView');
 let gameRoleFilter = 'Todos';
 const MAX_ENERGY = 100;
+const characterFeedbackTimers = new WeakMap();
+const gameActionSounds = {
+  heal: new Audio('sounds/heal.mp3'),
+  spell: new Audio('sounds/spell.mp3'),
+  hit: new Audio('sounds/hit.mp3')
+};
 
 function gameCharacter(name) {
   return characters.find(character => character.name === name);
@@ -127,6 +134,80 @@ function renderBoard(containerId, teamNames, slots, options) {
   container.setAttribute('data-team-size', String(teamNames.length));
 }
 
+function handleCharacterDamaged(event) {
+  const { name, side, amount } = event.detail || {};
+  if (typeof name !== 'string' || !['player', 'enemy'].includes(side) || !Number.isFinite(amount) || amount <= 0) {
+    console.error('Evento game:character-damaged inválido.', event.detail);
+    return;
+  }
+
+  showDamageFeedback(name, side, amount);
+}
+
+function showCharacterFeedback(name, side, type, amount) {
+  const boardId = side === 'player' ? 'playerBattleBoard' : 'enemyBattleBoard';
+  const board = document.getElementById(boardId);
+  const cell = Array.from(board.querySelectorAll('.battle-cell[data-name]'))
+    .find(candidate => candidate.dataset.name === name);
+  if (!cell) {
+    console.warn(`Não foi possível encontrar ${name} no tabuleiro ${side}.`);
+    return;
+  }
+
+  const tile = cell.closest('.battle-tile');
+  if (!tile) {
+    console.error(`Não foi possível encontrar a célula de ${name}.`);
+    return;
+  }
+
+  const feedbackLabelClass = type === 'heal' ? '.heal-feedback-label' : '.damage-feedback-number';
+  const previousFeedback = tile.querySelector(feedbackLabelClass);
+  if (previousFeedback) previousFeedback.remove();
+  let feedbackTimers = characterFeedbackTimers.get(cell);
+  if (!feedbackTimers) {
+    feedbackTimers = new Map();
+    characterFeedbackTimers.set(cell, feedbackTimers);
+  }
+  const previousTimer = feedbackTimers.get(type === 'heal' ? 'receiving-heal' : 'taking-damage');
+  if (previousTimer) window.clearTimeout(previousTimer);
+  void cell.offsetWidth;
+  const feedbackClass = type === 'heal' ? 'receiving-heal' : 'taking-damage';
+  cell.classList.add(feedbackClass);
+  tile.classList.toggle('has-dual-feedback', cell.classList.contains('taking-damage') && cell.classList.contains('receiving-heal'));
+  feedbackTimers.set(feedbackClass, window.setTimeout(() => {
+    cell.classList.remove(feedbackClass);
+    feedbackTimers.delete(feedbackClass);
+    if (!feedbackTimers.size) characterFeedbackTimers.delete(cell);
+    tile.classList.toggle('has-dual-feedback', cell.classList.contains('taking-damage') && cell.classList.contains('receiving-heal'));
+  }, 1800));
+
+  if (type === 'heal') {
+    const healLabel = document.createElement('span');
+    healLabel.className = 'heal-feedback-label';
+    healLabel.setAttribute('aria-hidden', 'true');
+    healLabel.textContent = '+ Cura';
+    tile.append(healLabel);
+    window.setTimeout(() => {
+      if (healLabel.isConnected) healLabel.remove();
+    }, 1200);
+    return;
+  }
+
+  if (!Number.isFinite(amount) || amount <= 0) return;
+  const damageNumber = document.createElement('span');
+  damageNumber.className = 'damage-feedback-number';
+  damageNumber.setAttribute('aria-hidden', 'true');
+  damageNumber.textContent = `-${Math.round(amount)}`;
+  tile.append(damageNumber);
+  window.setTimeout(() => {
+    if (damageNumber.isConnected) damageNumber.remove();
+  }, 900);
+}
+
+function showDamageFeedback(name, side, amount) {
+  showCharacterFeedback(name, side, 'damage', amount);
+}
+
 function renderPlacement() {
   document.getElementById('placementCount').textContent = `${gameState.playerSlots.filter(Boolean).length} / ${gameState.selected.length} posições`;
   document.getElementById('placementRoster').innerHTML = gameState.selected.map(name => {
@@ -156,6 +237,81 @@ function abilityDealsDirectDamage(action) {
   if (action.value === 'basic') return true;
   const description = `${action.name} ${action.description}`;
   return /caus(?:a|ando|am)?\s+dano|dano em área|devolve dano|(?:executa|realiza|desfere|contra-ataca|ordena).{0,45}(?:ataques?|golpes?|familiares)|sequ[eê]ncia de ataques|ataque extremamente|ataque m[aá]gico|golpe|corte|mordida|investida|proj[eé]til|explos[aã]o|tempestade|destrui[cç][aã]o|atravessa inimigos|contra-ataca/i.test(description);
+}
+
+function getActionAbility(actor, actionType) {
+  const skillIndex = actionType.startsWith('skill-') ? Number(actionType.slice(-1)) : -1;
+  return actionType === 'basic'
+    ? { name: 'Ataque básico', description: 'Ataque básico.' }
+    : actionType === 'ultimate'
+      ? { name: actor.ultimate.name, description: actor.ultimate.desc }
+      : actor.skills[skillIndex];
+}
+
+function isHealingAction(actor, actionType) {
+  const ability = getActionAbility(actor, actionType);
+  return /\b(?:cura|curar|recupera|regenera)\b/i.test(`${ability.name} ${ability.description || ability.desc}`);
+}
+
+function getActionDamageTypes(character, action) {
+  const description = `${action.name} ${action.description}`;
+  const readsAsMagic = /m[aá]gic|magia/i.test(description);
+  const readsAsPhysical = /f[ií]sic/i.test(description);
+  return readsAsMagic && readsAsPhysical
+    ? ['Físico', 'Mágico']
+    : readsAsMagic
+      ? ['Mágico']
+      : readsAsPhysical
+        ? ['Físico']
+        : [character.stats[5] > character.stats[4] ? 'Mágico' : 'Físico'];
+}
+
+function playGameActionSound(actor, actionType) {
+  if (isHealingAction(actor, actionType)) {
+    playGameSound('heal');
+    return;
+  }
+
+  const ability = getActionAbility(actor, actionType);
+  const action = {
+    value: actionType,
+    name: ability.name,
+    description: ability.description || ability.desc
+  };
+  if (!abilityDealsDirectDamage(action)) return;
+  getActionDamageTypes(actor, action).forEach(type => playGameSound(type === 'Mágico' ? 'spell' : 'hit'));
+}
+
+function playGameSound(soundType) {
+  const audio = gameActionSounds[soundType];
+  audio.currentTime = 0;
+  audio.play().catch(error => console.warn(`Não foi possível reproduzir o som ${soundType}.`, error));
+}
+
+function isSelfHealingAction(actor, actionType) {
+  const ability = getActionAbility(actor, actionType);
+  return /\bprópri[oa]\b/i.test(`${ability.name} ${ability.description || ability.desc}`);
+}
+
+function queueActionFeedback(actor, actionType, targetMode, selectedTarget) {
+  const ability = getActionAbility(actor, actionType);
+  const healing = isHealingAction(actor, actionType);
+  if (!healing && !abilityDealsDirectDamage({
+    value: actionType,
+    name: ability.name,
+    description: ability.description || ability.desc
+  })) return;
+
+  const side = healing ? 'player' : 'enemy';
+  const slots = side === 'player' ? gameState.playerSlots : gameState.enemySlots;
+  const targets = slots.filter((name, position) => {
+    if (!name) return false;
+    if (targetMode === 'area') return true;
+    if (targetMode === 'single') return position === selectedTarget;
+    if (targetMode === 'row') return Math.floor(position / 3) === selectedTarget;
+    return targetMode === 'column' && position % 3 === selectedTarget;
+  });
+  targets.forEach(name => gameState.pendingHitFeedback.push({ name, side, type: healing ? 'heal' : 'damage' }));
 }
 
 function getAbilityEffectType(action, dealsDamage) {
@@ -191,16 +347,7 @@ function getAbilityEffectType(action, dealsDamage) {
 
 function getAbilityTooltip(character, action, index) {
   const dealsDamage = abilityDealsDirectDamage(action);
-  const description = `${action.name} ${action.description}`;
-  const readsAsMagic = /m[aá]gic|magia/i.test(description);
-  const readsAsPhysical = /f[ií]sic/i.test(description);
-  const damageTypes = readsAsMagic && readsAsPhysical
-    ? ['Físico', 'Mágico']
-    : readsAsMagic
-      ? ['Mágico']
-      : readsAsPhysical
-        ? ['Físico']
-        : [character.stats[5] > character.stats[4] ? 'Mágico' : 'Físico'];
+  const damageTypes = getActionDamageTypes(character, action);
   const damageType = damageTypes.join(' e ');
   const damageAttributes = damageTypes.map(type => ({
     type,
@@ -264,19 +411,25 @@ function actionButtons(character, selectedAction) {
 function renderBattleBoards() {
   const canChooseActor = gameState.activeSide === 'player' && ['select', 'resolve'].includes(gameState.phase);
   const isChoosingTarget = gameState.activeSide === 'player' && gameState.phase === 'resolve';
+  const actor = isChoosingTarget ? gameCharacter(gameState.currentActor) : null;
+  const targetSide = actor && isHealingAction(actor, gameState.currentAction) ? 'player' : 'enemy';
   renderBoard('playerBattleBoard', gameState.selected, gameState.playerSlots, {
-    clickAction: canChooseActor ? 'select-actor' : null,
+    clickAction: isChoosingTarget && targetSide === 'player'
+      ? 'select-target'
+      : canChooseActor ? 'select-actor' : null,
     allowOccupied: true,
     selectedActor: gameState.currentActor,
     actedActors: gameState.selectedActors,
+    targetMode: isChoosingTarget && targetSide === 'player' ? gameState.targetMode : null,
+    selectedTarget: isChoosingTarget && targetSide === 'player' ? gameState.selectedTarget : null,
     showResources: true,
     boardSide: 'player'
   });
   renderBoard('enemyBattleBoard', gameState.enemyTeam, gameState.enemySlots, {
-    clickAction: isChoosingTarget && gameState.targetMode !== 'area' ? 'select-target' : null,
+    clickAction: isChoosingTarget && targetSide === 'enemy' && gameState.targetMode !== 'area' ? 'select-target' : null,
     allowOccupied: true,
-    targetMode: isChoosingTarget ? gameState.targetMode : null,
-    selectedTarget: isChoosingTarget ? gameState.selectedTarget : null,
+    targetMode: isChoosingTarget && targetSide === 'enemy' ? gameState.targetMode : null,
+    selectedTarget: isChoosingTarget && targetSide === 'enemy' ? gameState.selectedTarget : null,
     showResources: true,
     boardSide: 'enemy'
   });
@@ -325,6 +478,14 @@ function selectAction(actionType) {
     executeCurrentAction();
     return;
   }
+  if (isSelfHealingAction(actor, actionType)) {
+    const actorPosition = gameState.playerSlots.indexOf(actor.name);
+    if (actorPosition >= 0) {
+      gameState.selectedTarget = actorPosition;
+      executeCurrentAction();
+      return;
+    }
+  }
   renderBattle();
 }
 
@@ -335,8 +496,11 @@ function executeCurrentAction() {
   const actionType = gameState.currentAction;
   if (!isActionAvailable(actor, actionType)) return;
   const targetMode = getActionTargetMode(actor, actionType);
-  const targetLabel = getSelectedTargetLabel(targetMode, gameState.selectedTarget);
+  const targetSide = isHealingAction(actor, actionType) ? 'player' : 'enemy';
+  const targetLabel = getSelectedTargetLabel(targetMode, gameState.selectedTarget, targetSide);
   const combatant = getCombatantState(actor.name, 'player');
+  playGameActionSound(actor, actionType);
+  queueActionFeedback(actor, actionType, targetMode, gameState.selectedTarget);
   let resourceLog = '';
   if (actionType === 'ultimate') {
     const consumedEnergy = combatant.energy;
@@ -350,7 +514,7 @@ function executeCurrentAction() {
     combatant.cooldowns[skillIndex] = skill.cooldownTurns;
     resourceLog = ` +${gainedEnergy} energia (${combatant.energy}/${MAX_ENERGY}); recarga de ${skill.cooldownTurns} turnos.`;
   }
-  addLog(`${actor.name}: ${getActionLabel(actor, actionType)} → ${targetLabel}.${resourceLog} Efeitos e dano ainda não aplicados nesta prévia.`);
+  addLog(`${actor.name}: ${getActionLabel(actor, actionType)} → ${targetLabel}.${resourceLog} Dano, cura e efeitos não aplicados; vida inalterada.`);
   gameState.selectedActors.push(gameState.currentActor);
   gameState.currentActor = null;
   gameState.currentAction = 'basic';
@@ -371,6 +535,10 @@ function renderBattle() {
   renderActionPicker();
   renderBattleBoards();
   document.getElementById('battleLog').innerHTML = gameState.log.slice().reverse().map(entry => `<li>${entry}</li>`).join('');
+  gameState.pendingHitFeedback.splice(0).forEach(({ name, side, type = 'damage' }) => {
+    if (type === 'heal') showCharacterFeedback(name, side, 'heal');
+    else showDamageFeedback(name, side);
+  });
 }
 
 function addLog(message) {
@@ -382,6 +550,7 @@ function startBattle() {
     player: Object.fromEntries(gameState.selected.map(name => [name, { energy: 0, cooldowns: [0, 0, 0] }])),
     computer: Object.fromEntries(gameState.enemyTeam.map(name => [name, { energy: 0, cooldowns: [0, 0, 0] }]))
   };
+  gameState.pendingHitFeedback = [];
   gameState.phase = 'select';
   gameState.round = 1;
   gameState.firstSide = 'player';
@@ -394,11 +563,13 @@ function startBattle() {
   renderBattle();
 }
 
-function getSelectedTargetLabel(mode, target) {
-  if (mode === 'single') return gameState.enemySlots[target];
-  if (mode === 'area') return `todos os inimigos (${gameState.enemySlots.filter(Boolean).join(', ')})`;
-  if (mode === 'row') return `linha ${target + 1}`;
-  return `coluna ${target + 1}`;
+function getSelectedTargetLabel(mode, target, side) {
+  const slots = side === 'player' ? gameState.playerSlots : gameState.enemySlots;
+  const teamLabel = side === 'player' ? 'aliados' : 'inimigos';
+  if (mode === 'single') return slots[target];
+  if (mode === 'area') return `todos os ${teamLabel} (${slots.filter(Boolean).join(', ')})`;
+  if (mode === 'row') return `linha ${target + 1} dos ${teamLabel}`;
+  return `coluna ${target + 1} dos ${teamLabel}`;
 }
 
 function handleTargetPreview(event) {
@@ -434,7 +605,10 @@ function runComputerTurn() {
   const actors = gameState.enemySlots.filter(Boolean).slice(0, 3);
   actors.forEach(name => {
     const target = gameState.playerSlots.find(Boolean);
-    if (target) addLog(`Computador: ${name} escolheu Ataque básico contra ${target}. Nenhum efeito aplicado.`);
+    if (target) {
+      gameState.pendingHitFeedback.push({ name: target, side: 'player' });
+      addLog(`Computador: ${name} escolheu Ataque básico contra ${target}. Impacto apenas visual; vida inalterada.`);
+    }
   });
   addLog('O turno do computador terminou.');
 }
@@ -557,7 +731,8 @@ function handleGameClick(event) {
     renderBattle();
   } else if (action === 'select-target') {
     const position = Number(control.dataset.position);
-    if (!gameState.enemySlots[position] && !['row', 'column'].includes(gameState.targetMode)) return;
+    const targetSlots = control.dataset.side === 'player' ? gameState.playerSlots : gameState.enemySlots;
+    if (!targetSlots[position] && !['row', 'column'].includes(gameState.targetMode)) return;
     gameState.selectedTarget = gameState.targetMode === 'single'
       ? position
       : gameState.targetMode === 'row'
@@ -588,6 +763,8 @@ gameRoot.addEventListener('click', handleGameClick);
 gameRoot.addEventListener('pointerover', handleTargetPreview);
 gameRoot.addEventListener('pointerout', clearTargetPreview);
 document.addEventListener('keydown', handleGameKeydown);
+// Dispatch game:character-damaged with { name, side: 'player' | 'enemy', amount } when damage is resolved.
+document.addEventListener('game:character-damaged', handleCharacterDamaged);
 
 window.initGameView = function initGameView() {
   renderGameRoster();
