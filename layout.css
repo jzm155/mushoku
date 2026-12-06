@@ -1,5 +1,7 @@
 .sidebar{display:none}
 main{max-width:1700px;margin:0 auto;padding:0 45px 30px}
+body{padding-bottom:54px}
+footer{position:fixed;right:0;bottom:0;left:0;z-index:20;margin:0;padding:10px 16px;border-top:1px solid #293b5599;background:rgba(8,15,27,.96);backdrop-filter:blur(14px);text-align:center;line-height:1.5}
 .site-header{position:sticky;top:0;z-index:10;height:auto;background:rgba(8,15,27,.94);border-bottom:0;backdrop-filter:blur(14px)}
 .site-header:after{display:none}
 .site-header .header-inner{width:100%;max-width:1700px;height:82px;margin:0 auto;padding:0 45px;display:grid;grid-template-columns:minmax(230px,1fr) auto minmax(230px,1fr);align-items:center}

@@ -136,6 +136,7 @@ function renderPlacement() {
       <img src="${character.portrait}" alt=""><span>${escapeGameText(name)}</span><small>${placed ? 'Posicionado' : 'Escolher'}</small>
     </button>`;
   }).join('');
+  document.getElementById('playerPlacementBoard').classList.toggle('has-placement-selection', Boolean(gameState.placementSelection));
   renderBoard('playerPlacementBoard', gameState.selected, gameState.playerSlots, {
     clickAction: 'place-character',
     allowOccupied: true,

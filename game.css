@@ -8,21 +8,23 @@
 .game-stage-title>b{color:#e5cc91;font:700 20px 'Playfair Display',serif}
 .game-filters{display:flex;gap:5px;flex-wrap:wrap}
 .game-roster{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:9px;margin:18px 0}
-.game-roster-card{--accent:#a99aff;display:flex;align-items:center;gap:10px;min-width:0;padding:8px;border:1px solid color-mix(in srgb,var(--accent) 55%,#293b55);background:#131f31;color:var(--text);text-align:left;cursor:pointer}
-.game-roster-card:hover,.game-roster-card.chosen{border-color:var(--accent);background:#202b3d}
+.game-roster-card{--accent:#a99aff;display:flex;align-items:center;gap:10px;min-width:0;padding:8px;border:1px solid color-mix(in srgb,var(--accent) 55%,#293b55);background:#131f31;color:var(--text);text-align:left;cursor:pointer;transition:background .18s,border-color .18s,box-shadow .18s}
+.game-roster-card:hover{border-color:var(--accent);background:#202b3d}
+.game-roster-card.chosen{border:2px solid var(--accent);background:linear-gradient(135deg,color-mix(in srgb,var(--accent) 28%,#202b3d),#172236);box-shadow:0 0 0 2px color-mix(in srgb,var(--accent) 35%,transparent),0 6px 18px #0005}
 .game-roster-card img{width:42px;height:42px;object-fit:cover;background:#0b1422}
 .game-roster-card span{display:block;min-width:0;flex:1}
 .game-roster-card strong,.game-roster-card small{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .game-roster-card strong{font-size:10px}
 .game-roster-card small{margin-top:4px;color:#a6b1c1;font-size:9px}
 .game-roster-card>b{color:#c9b276;font-size:15px}
+.game-roster-card.chosen>b{display:grid;width:22px;height:22px;flex:0 0 22px;place-items:center;border-radius:50%;background:var(--accent);color:#101827;font-size:14px;box-shadow:0 0 12px color-mix(in srgb,var(--accent) 55%,transparent)}
 .game-primary{min-height:42px;padding:0 16px;border:1px solid #8e794b;background:linear-gradient(135deg,#3b3450,#28354a);color:#f3ebd5;font:600 11px 'DM Sans',sans-serif;cursor:pointer}
 .game-primary:hover:not(:disabled){background:linear-gradient(135deg,#504266,#34465b)}
 .game-primary:disabled{opacity:.42;cursor:not-allowed}
 .game-primary span{margin-left:14px}
 .board-pair{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:18px;margin:18px 0}
 #gamePlacement .board-pair{grid-area:boards;align-items:start;gap:12px;margin:0}
-#gamePlacement .battle-board{width:min(100%,max(120px,calc(100vh - 550px)));max-width:100%;margin:0 auto}
+#gamePlacement .battle-board{width:min(100%,max(120px,calc(100vh - 550px)));max-width:100%;margin:0 auto;padding:0;border:0;background:transparent}
 #gamePlacement .placement-count{grid-area:count;align-self:end;margin:0;text-align:left}
 #gamePlacement .placement-roster{grid-area:roster;display:grid;grid-template-columns:minmax(0,48px);align-content:start;justify-content:center;margin:0}
 #gamePlacement .placement-chip{position:relative;justify-self:center;width:48px;aspect-ratio:1;padding:0;overflow:hidden;border-color:var(--accent)}
@@ -54,6 +56,12 @@
 .battle-cell-number{color:#72839c;font:600 19px 'Cinzel','Playfair Display',serif}
 .battle-cell.empty-cell{border-style:dashed;background:#0d1725}
 .battle-cell.placement-selected{outline:2px solid #c1a76f;outline-offset:-3px}
+#gamePlacement .battle-cell{border-color:transparent;background:transparent}
+#gamePlacement .battle-cell.empty-cell{border:1px dashed #34465d;background:transparent}
+#gamePlacement .battle-cell.placement-selected{outline:0}
+#gamePlacement .battle-cell:not(.empty-cell):not(:disabled):hover{border-color:transparent;background:transparent}
+#gamePlacement .battle-cell.empty-cell:not(:disabled):hover{border:1px dashed #34465d;background:transparent}
+#gamePlacement #playerPlacementBoard.has-placement-selection .battle-cell:not(:disabled):hover{border:2px solid #c1a76f;background:#c1a76f22}
 .battle-cell.actor-selected{border:3px solid transparent;outline:0}
 .battle-cell.actor-acted{filter:saturate(.35);opacity:.45}
 @property --target-border-angle{syntax:'<angle>';inherits:false;initial-value:0deg}
@@ -69,8 +77,8 @@
 .placement-chip{display:flex;align-items:center;gap:7px;padding:5px 8px;border:1px solid #34465d;background:#131f31;color:#dce4ef;font-size:9px;cursor:pointer}
 .placement-chip img{width:24px;height:24px;object-fit:cover}
 .placement-chip small{color:#91a2ba}
-.placement-chip.selected{border-color:var(--accent);box-shadow:0 0 0 1px var(--accent)}
-.placement-chip.placed{opacity:.6}
+.placement-chip.selected{border:2px solid var(--accent);background:color-mix(in srgb,var(--accent) 22%,#131f31);box-shadow:0 0 0 2px color-mix(in srgb,var(--accent) 45%,transparent),0 0 16px color-mix(in srgb,var(--accent) 55%,transparent)}
+.placement-chip.placed:not(.selected){opacity:.6}
 .battle-status{display:flex;align-items:center;justify-content:space-between;gap:15px;padding:15px 18px;border:1px solid #34465d;background:#142136}
 .battle-status p{margin:0;color:#aebbd0;font-size:11px}
 .action-picker{margin-top:10px;padding:0;border:0;background:transparent}
@@ -128,15 +136,13 @@
   .ability-name{font-size:5px}
 }
 @media(max-height:700px){
-  body:has(#gamePlacement:not(.hidden)) footer{display:none}
   #gamePlacement.game-stage{padding:8px}
   #gamePlacement .battle-board{width:min(100%,max(80px,calc(100vh - 460px)))}
 }
 @media(min-width:651px){
   body:has(#gameView:not(.hidden) #gameBattle:not(.hidden)){overflow:hidden}
-  body:has(#gameView:not(.hidden) #gameBattle:not(.hidden)) main{display:flex;height:calc(100vh - 82px);flex-direction:column;overflow:hidden;padding-bottom:0}
+  body:has(#gameView:not(.hidden) #gameBattle:not(.hidden)) main{display:flex;height:calc(100vh - 82px - 54px);flex-direction:column;overflow:hidden;padding-bottom:0}
   body:has(#gameView:not(.hidden) #gameBattle:not(.hidden)) #gameView{display:flex;min-height:0;flex:1;flex-direction:column;padding-top:10px}
-  body:has(#gameView:not(.hidden) #gameBattle:not(.hidden)) footer{display:none}
   #gameBattle.game-stage{display:flex;min-height:0;flex:1;flex-direction:column;overflow:hidden;padding:12px}
   #gameBattle .battle-status{flex:0 0 auto;padding:10px 14px}
   #gameBattle .board-pair{min-height:0;flex:1 1 0;align-items:center;overflow:hidden;margin:8px 0;padding:8px 8px 54px}
