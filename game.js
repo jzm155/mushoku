@@ -146,6 +146,86 @@ function renderPlacement() {
   document.getElementById('startBattle').disabled = gameState.playerSlots.filter(Boolean).length !== gameState.selected.length;
 }
 
+const abilityDamageRules = {
+  basic: { base: 5, attributePercent: 5 },
+  skill: { base: 8, attributePercent: 10 },
+  ultimate: { base: 12, attributePercent: 15 }
+};
+
+function abilityDealsDirectDamage(action) {
+  if (action.value === 'basic') return true;
+  const description = `${action.name} ${action.description}`;
+  return /caus(?:a|ando|am)?\s+dano|dano em área|devolve dano|(?:executa|realiza|desfere|contra-ataca|ordena).{0,45}(?:ataques?|golpes?|familiares)|sequ[eê]ncia de ataques|ataque extremamente|ataque m[aá]gico|golpe|corte|mordida|investida|proj[eé]til|explos[aã]o|tempestade|destrui[cç][aã]o|atravessa inimigos|contra-ataca/i.test(description);
+}
+
+function getAbilityEffectType(action, dealsDamage) {
+  const description = `${action.name} ${action.description}`.toLocaleLowerCase('pt-BR');
+  const effects = [
+    ['Queimadura', /queimad/],
+    ['Sangramento', /sangr/],
+    ['Congelamento', /congel/],
+    ['Atordoamento', /atordo/],
+    ['Lentidão', /lentid/],
+    ['Cegueira', /cegueir/],
+    ['Silêncio', /sil[eê]ncio/],
+    ['Maldição', /maldi[cç][aã]o/],
+    ['Provocação', /provoca[cç][aã]o|obriga.*priorizar/],
+    ['Prisão', /pris[aã]o|prende|limitando.*movimenta/],
+    ['Purificação', /purifica|remove efeitos negativos/],
+    ['Cura', /cura|recupera.*vida/],
+    ['Regeneração', /regenera|regenera[cç][aã]o/],
+    ['Escudo', /escudo|barreira|protege/],
+    ['Imunidade', /imunidade|imune/],
+    ['Drenagem de energia', /drena|absorve.*energia/],
+    ['Invocação', /invoca/],
+    ['Revelação', /revela/],
+    ['Deslocamento', /teletransport|desloca|portal|transporta|avan[cç]a/],
+    ['Explosão', /explos[aã]o|tempestade/],
+    ['Dano em área', /em [aá]rea/],
+    ['Aprimoramento', /aumenta|fortalece|concede.{0,25}b[oô]nus|eleva/],
+    ['Redução de atributos', /reduz|diminui|enfraquece/]
+  ];
+  const matchedEffects = effects.filter(([, pattern]) => pattern.test(description)).map(([effect]) => effect);
+  return matchedEffects.length ? matchedEffects.join(' · ') : dealsDamage ? 'Dano direto' : 'Efeito de suporte';
+}
+
+function getAbilityTooltip(character, action, index) {
+  const dealsDamage = abilityDealsDirectDamage(action);
+  const description = `${action.name} ${action.description}`;
+  const readsAsMagic = /m[aá]gic|magia/i.test(description);
+  const readsAsPhysical = /f[ií]sic/i.test(description);
+  const damageTypes = readsAsMagic && readsAsPhysical
+    ? ['Físico', 'Mágico']
+    : readsAsMagic
+      ? ['Mágico']
+      : readsAsPhysical
+        ? ['Físico']
+        : [character.stats[5] > character.stats[4] ? 'Mágico' : 'Físico'];
+  const damageType = damageTypes.join(' e ');
+  const damageAttributes = damageTypes.map(type => ({
+    type,
+    name: type === 'Mágico' ? 'Dano Mágico' : 'Dano Físico',
+  }));
+  const rule = abilityDamageRules[action.value === 'basic' ? 'basic' : action.value === 'ultimate' ? 'ultimate' : 'skill'];
+  const damageFormula = `${rule.base} +(${damageAttributes.map(attribute => `${rule.attributePercent}% do ${attribute.name}`).join(' + ')})`;
+  const effectType = getAbilityEffectType(action, dealsDamage);
+  const skill = action.value.startsWith('skill-') ? character.skills[Number(action.value.slice(-1))] : null;
+  const energyAmount = skill ? `+${skill.energyGain} Energia` : action.value === 'ultimate' ? '100 Energia' : '0 Energia';
+  const cooldown = skill
+    ? `Recarga: ${skill.cooldownTurns} ${skill.cooldownTurns === 1 ? 'turno' : 'turnos'}`
+    : 'Sem recarga';
+  const damageMarkup = dealsDamage
+    ? `Causa ${damageFormula} — Dano ${damageType}`
+    : 'Sem dano direto';
+
+  return `<span id="ability-tooltip-${index}" class="ability-tooltip" role="tooltip">
+    <span class="ability-tooltip-heading"><strong>${escapeGameText(action.name)}</strong><small class="ability-tooltip-cooldown">${escapeGameText(cooldown)}</small></span>
+    <span class="ability-tooltip-energy">${escapeGameText(energyAmount)}</span>
+    <span class="ability-tooltip-damage">${escapeGameText(damageMarkup)}</span>
+    <span class="ability-tooltip-effect"><strong>Efeito: ${escapeGameText(effectType)}</strong></span>
+  </span>`;
+}
+
 function actionButtons(character, selectedAction) {
   const actions = [
     { value: 'basic', key: 'A', icon: '⚔', name: 'Ataque básico', description: 'Ataque básico.' },
@@ -154,18 +234,18 @@ function actionButtons(character, selectedAction) {
       key: ['Q', 'W', 'E'][index],
       icon: String(index + 1),
       name: skill.name,
-      description: `${skill.desc} (+${skill.energyGain} energia; recarga de ${skill.cooldownTurns} turnos)`
+      description: skill.desc
     })),
     {
       value: 'ultimate',
       key: 'R',
       icon: '✦',
       name: character.ultimate.name,
-      description: `${character.ultimate.desc} (requer 100 energia e consome toda a energia)`
+      description: character.ultimate.desc
     }
   ];
   const combatant = getCombatantState(character.name, 'player');
-  return actions.map(action => {
+  return actions.map((action, index) => {
     const available = isActionAvailable(character, action.value);
     const skillIndex = action.value.startsWith('skill-') ? Number(action.value.slice(-1)) : -1;
     const status = skillIndex >= 0
@@ -175,8 +255,8 @@ function actionButtons(character, selectedAction) {
       : action.value === 'ultimate'
         ? `${combatant.energy}/${MAX_ENERGY} energia`
         : '';
-    return `<button class="ability-button${action.value === 'ultimate' ? ' ultimate-button' : ''}${selectedAction === action.value ? ' selected' : ''}" type="button" data-game-action="select-action" data-action-type="${action.value}" aria-label="${escapeGameText(action.key + ': ' + action.name)}" aria-pressed="${selectedAction === action.value}" title="${escapeGameText(action.name + ' — ' + action.description)}" ${available ? '' : 'disabled'}>
-      <span class="ability-key">${action.key}</span><span class="ability-icon" aria-hidden="true">${action.icon}</span><span class="ability-name">${escapeGameText(action.name)}</span>${status ? `<small class="ability-status">${status}</small>` : ''}
+    return `<button class="ability-button${action.value === 'ultimate' ? ' ultimate-button' : ''}${selectedAction === action.value ? ' selected' : ''}" type="button" data-game-action="select-action" data-action-type="${action.value}" aria-label="${escapeGameText(action.key + ': ' + action.name)}" aria-describedby="ability-tooltip-${index}" aria-pressed="${selectedAction === action.value}" ${available ? '' : 'disabled'}>
+      <span class="ability-key">${action.key}</span><span class="ability-icon" aria-hidden="true">${action.icon}</span><span class="ability-name">${escapeGameText(action.name)}</span>${status ? `<small class="ability-status">${status}</small>` : ''}${getAbilityTooltip(character, action, index)}
     </button>`;
   }).join('');
 }
