@@ -1,5 +1,7 @@
 .game-stage{padding:22px;border:1px solid #2c3c54;background:linear-gradient(145deg,#111e30,#0f1929)}
+#gamePlacement.game-stage{display:grid;grid-template-columns:minmax(100px,120px) minmax(0,1fr);grid-template-areas:"title title" "count boards" "roster boards" ". action";align-items:start;gap:10px 18px}
 .game-stage-title{display:flex;justify-content:space-between;align-items:center;gap:16px;margin-bottom:18px}
+#gamePlacement .game-stage-title{grid-area:title;margin-bottom:4px}
 .game-stage-title h2,.battle-status h2{margin:5px 0;font:700 23px 'Cinzel','Playfair Display',serif}
 .game-stage-title p{margin:5px 0 0;color:var(--muted);font-size:12px}
 .game-stage-title>div>small,.battle-status>div>small,.action-picker-heading>small{color:#c1a76f;font-size:9px;font-weight:800;letter-spacing:1.7px}
@@ -19,8 +21,14 @@
 .game-primary:disabled{opacity:.42;cursor:not-allowed}
 .game-primary span{margin-left:14px}
 .board-pair{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:18px;margin:18px 0}
-#gamePlacement .board-pair{align-items:start;gap:12px;margin:10px 0}
+#gamePlacement .board-pair{grid-area:boards;align-items:start;gap:12px;margin:0}
 #gamePlacement .battle-board{width:min(100%,max(120px,calc(100vh - 550px)));max-width:100%;margin:0 auto}
+#gamePlacement .placement-count{grid-area:count;align-self:end;margin:0;text-align:left}
+#gamePlacement .placement-roster{grid-area:roster;display:grid;grid-template-columns:minmax(0,48px);align-content:start;justify-content:center;margin:0}
+#gamePlacement .placement-chip{position:relative;justify-self:center;width:48px;aspect-ratio:1;padding:0;overflow:hidden;border-color:var(--accent)}
+#gamePlacement .placement-chip img{width:100%;height:100%;object-fit:cover}
+#gamePlacement .placement-chip span,#gamePlacement .placement-chip small{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+#gamePlacement #startBattle{grid-area:action;justify-self:center}
 #gameBattle .board-pair{position:relative;isolation:isolate;gap:16px;margin:12px 0;padding:12px 12px 70px;border:1px solid #9a7646;background:url("imagens/bg/desert.png") center 52%/cover no-repeat}
 .battle-side{min-width:0}
 #gameBattle .battle-side{padding:10px;border:0;background:transparent}
@@ -61,7 +69,7 @@
 .placement-chip{display:flex;align-items:center;gap:7px;padding:5px 8px;border:1px solid #34465d;background:#131f31;color:#dce4ef;font-size:9px;cursor:pointer}
 .placement-chip img{width:24px;height:24px;object-fit:cover}
 .placement-chip small{color:#91a2ba}
-.placement-chip.selected{border-color:#c1a76f}
+.placement-chip.selected{border-color:var(--accent);box-shadow:0 0 0 1px var(--accent)}
 .placement-chip.placed{opacity:.6}
 .battle-status{display:flex;align-items:center;justify-content:space-between;gap:15px;padding:15px 18px;border:1px solid #34465d;background:#142136}
 .battle-status p{margin:0;color:#aebbd0;font-size:11px}
@@ -96,15 +104,16 @@
   .game-roster-card img{width:34px;height:34px}
   .game-roster-card strong{font-size:9px}
   .board-pair{grid-template-columns:1fr;gap:16px}
-  #gamePlacement .board-pair{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin:8px 0}
-  #gamePlacement .game-stage-title{margin-bottom:10px}
+  #gamePlacement.game-stage{grid-template-columns:minmax(82px,.42fr) minmax(0,1fr);gap:8px}
+  #gamePlacement .board-pair{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin:0}
+  #gamePlacement .game-stage-title{margin-bottom:2px}
   #gamePlacement .game-stage-title p{display:none}
-  #gamePlacement .placement-count{margin-bottom:4px}
-  #gamePlacement .placement-roster{margin-top:8px}
-  #gamePlacement .placement-chip{gap:4px;padding:3px 5px}
-  #gamePlacement .placement-chip img{width:18px;height:18px}
-  #gamePlacement .placement-chip span{font-size:8px}
-  #gamePlacement .game-primary{min-height:36px}
+  #gamePlacement .placement-count{margin:0}
+  #gamePlacement .placement-roster{gap:5px}
+  #gamePlacement .placement-roster{grid-template-columns:minmax(0,28px)}
+  #gamePlacement .placement-chip{width:28px;gap:0;padding:0}
+  #gamePlacement .placement-chip img{width:100%;height:100%}
+  #gamePlacement #startBattle{grid-column:2;min-height:36px}
   .battle-status{align-items:flex-start;flex-direction:column}
   #gameBattle .board-pair{grid-template-columns:1fr;gap:12px;margin:12px 0;padding:10px 10px 100px}
   #gameBattle .battle-side{padding:0}

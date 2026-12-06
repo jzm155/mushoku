@@ -132,7 +132,7 @@ function renderPlacement() {
   document.getElementById('placementRoster').innerHTML = gameState.selected.map(name => {
     const placed = gameState.playerSlots.includes(name);
     const character = gameCharacter(name);
-    return `<button class="placement-chip${gameState.placementSelection === name ? ' selected' : ''}${placed ? ' placed' : ''}" type="button" data-game-action="pick-placement" data-name="${escapeGameText(name)}" aria-pressed="${gameState.placementSelection === name}">
+    return `<button class="placement-chip${gameState.placementSelection === name ? ' selected' : ''}${placed ? ' placed' : ''}" style="--accent:${roleColors[character.role]}" type="button" data-game-action="pick-placement" data-name="${escapeGameText(name)}" aria-pressed="${gameState.placementSelection === name}">
       <img src="${character.portrait}" alt=""><span>${escapeGameText(name)}</span><small>${placed ? 'Posicionado' : 'Escolher'}</small>
     </button>`;
   }).join('');
