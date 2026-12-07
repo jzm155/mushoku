@@ -37,6 +37,9 @@ const gameActionSounds = {
   spell: new Audio('sounds/spell.mp3'),
   hit: new Audio('sounds/hit.mp3')
 };
+Object.values(gameActionSounds).forEach(audio => {
+  audio.volume = 0.7;
+});
 
 function gameCharacter(name) {
   return characters.find(character => character.name === name);
@@ -105,9 +108,13 @@ function renderBoard(containerId, teamNames, slots, options) {
       );
     const selectableTarget = options.targetMode === 'single'
       ? targetable && (options.selectedTarget === null || isSelected)
-      : ['row', 'column'].includes(options.targetMode) && (options.selectedTarget === null || isSelected);
+      : options.targetMode === 'area'
+        ? Boolean(character) && (options.selectedTarget === null || isSelected)
+        : ['row', 'column'].includes(options.targetMode) && (options.selectedTarget === null || isSelected);
+    const targetAllowed = !options.targetNames || options.targetNames.includes(name);
+    const availableTarget = selectableTarget && Boolean(character) && targetAllowed;
     const clickable = options.targetMode
-      ? Boolean(options.targetMode !== 'area' && options.clickAction && selectableTarget)
+      ? Boolean(options.clickAction && selectableTarget && targetAllowed)
       : options.clickAction && (options.clickAction === 'select-actor'
         ? Boolean(name && !hasActed)
         : !name || options.allowOccupied);
@@ -122,6 +129,7 @@ function renderBoard(containerId, teamNames, slots, options) {
       options.targetMode === 'area' ? 'area-target' : '',
       ['row', 'column'].includes(options.targetMode) ? 'line-target' : '',
       selectableTarget && targetable ? 'targetable' : '',
+      availableTarget && options.targetIntent ? `available-target ${options.targetIntent}-target` : '',
       options.targetMode && isSelected ? 'target-selected' : ''
     ].filter(Boolean).join(' ');
     const tileClasses = 'battle-tile';
@@ -262,6 +270,15 @@ function getActionAbility(actor, actionType) {
 function isHealingAction(actor, actionType) {
   const ability = getActionAbility(actor, actionType);
   return /\b(?:cura|curar|recupera|regenera)\b/i.test(`${ability.name} ${ability.description || ability.desc}`);
+}
+
+function isDamageAction(actor, actionType) {
+  const ability = getActionAbility(actor, actionType);
+  return abilityDealsDirectDamage({
+    value: actionType,
+    name: ability.name,
+    description: ability.description || ability.desc
+  });
 }
 
 function getActionDamageTypes(character, action) {
@@ -424,6 +441,10 @@ function renderBattleBoards() {
   const isChoosingTarget = gameState.activeSide === 'player' && gameState.phase === 'resolve';
   const actor = isChoosingTarget ? gameCharacter(gameState.currentActor) : null;
   const targetSide = actor && isHealingAction(actor, gameState.currentAction) ? 'player' : 'enemy';
+  const targetIntent = actor && (isHealingAction(actor, gameState.currentAction)
+    ? 'heal'
+    : isDamageAction(actor, gameState.currentAction) ? 'damage' : null);
+  const targetNames = actor && isSelfHealingAction(actor, gameState.currentAction) ? [actor.name] : null;
   renderBoard('playerBattleBoard', gameState.selected, gameState.playerSlots, {
     clickAction: isChoosingTarget && targetSide === 'player'
       ? 'select-target'
@@ -434,15 +455,18 @@ function renderBattleBoards() {
     actedActors: gameState.selectedActors,
     targetMode: isChoosingTarget && targetSide === 'player' ? gameState.targetMode : null,
     selectedTarget: isChoosingTarget && targetSide === 'player' ? gameState.selectedTarget : null,
+    targetIntent: isChoosingTarget && targetSide === 'player' ? targetIntent : null,
+    targetNames: isChoosingTarget && targetSide === 'player' ? targetNames : null,
     showResources: true,
     boardSide: 'player'
   });
   renderBoard('enemyBattleBoard', gameState.enemyTeam, gameState.enemySlots, {
-    clickAction: isChoosingTarget && targetSide === 'enemy' && gameState.targetMode !== 'area' ? 'select-target' : null,
+    clickAction: isChoosingTarget && targetSide === 'enemy' ? 'select-target' : null,
     allowOccupied: true,
     computerActor: gameState.computerActor,
     targetMode: isChoosingTarget && targetSide === 'enemy' ? gameState.targetMode : null,
     selectedTarget: isChoosingTarget && targetSide === 'enemy' ? gameState.selectedTarget : null,
+    targetIntent: isChoosingTarget && targetSide === 'enemy' ? targetIntent : null,
     showResources: true,
     boardSide: 'enemy'
   });
@@ -490,19 +514,7 @@ function selectAction(actionType) {
   if (!actor || !isValidAction || !isActionAvailable(actor, actionType)) return;
   gameState.currentAction = actionType;
   gameState.targetMode = getActionTargetMode(actor, actionType);
-  gameState.selectedTarget = gameState.targetMode === 'area' ? 'all' : null;
-  if (gameState.targetMode === 'area') {
-    executeCurrentAction();
-    return;
-  }
-  if (isSelfHealingAction(actor, actionType)) {
-    const actorPosition = gameState.playerSlots.indexOf(actor.name);
-    if (actorPosition >= 0) {
-      gameState.selectedTarget = actorPosition;
-      executeCurrentAction();
-      return;
-    }
-  }
+  gameState.selectedTarget = null;
   renderBattle();
 }
 
@@ -625,7 +637,9 @@ function getSelectedTargetLabel(mode, target, side) {
 }
 
 function handleTargetPreview(event) {
-  const board = document.getElementById('enemyBattleBoard');
+  const actor = gameCharacter(gameState.currentActor);
+  const targetSide = actor && isHealingAction(actor, gameState.currentAction) ? 'player' : 'enemy';
+  const board = document.getElementById(`${targetSide}BattleBoard`);
   if (gameState.stage !== 'battle' || gameState.phase !== 'resolve' || gameState.activeSide !== 'player'
     || !['row', 'column'].includes(gameState.targetMode)) return;
   const cell = event.target.closest('.battle-cell[data-position]');
@@ -639,7 +653,8 @@ function handleTargetPreview(event) {
 }
 
 function clearTargetPreview(event) {
-  const board = document.getElementById('enemyBattleBoard');
+  const board = event.target.closest('.battle-board');
+  if (!board) return;
   if (event.relatedTarget instanceof Node && board.contains(event.relatedTarget)) return;
   board.querySelectorAll('.battle-tile.target-preview').forEach(tile => tile.classList.remove('target-preview'));
 }
@@ -841,11 +856,13 @@ function handleGameClick(event) {
     const position = Number(control.dataset.position);
     const targetSlots = control.dataset.side === 'player' ? gameState.playerSlots : gameState.enemySlots;
     if (!targetSlots[position] && !['row', 'column'].includes(gameState.targetMode)) return;
-    gameState.selectedTarget = gameState.targetMode === 'single'
-      ? position
-      : gameState.targetMode === 'row'
-        ? Math.floor(position / 3)
-        : position % 3;
+    gameState.selectedTarget = gameState.targetMode === 'area'
+      ? 'all'
+      : gameState.targetMode === 'single'
+        ? position
+        : gameState.targetMode === 'row'
+          ? Math.floor(position / 3)
+          : position % 3;
     executeCurrentAction();
   } else if (action === 'select-action') {
     selectAction(control.dataset.actionType);
