@@ -66,6 +66,9 @@
         <button id="startBattle" class="game-primary" type="button" disabled>Iniciar partida </button>
       </div>
       <div id="gameBattle" class="game-stage hidden">
+        <div id="roundIntro" class="round-intro hidden" role="status" aria-live="polite">
+          <div class="round-intro-card"><small>NOVA RODADA</small><strong id="roundIntroLabel">RODADA 1</strong></div>
+        </div>
         <div class="battle-status"><div><small id="roundLabel">RODADA 1</small><h2 id="turnLabel">Seu turno</h2></div></div>
         <div class="board-pair">
           <section class="battle-side"><div id="playerBattleBoard" class="battle-board" aria-label="Seu tabuleiro"></div></section>

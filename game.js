@@ -14,6 +14,11 @@ const gameState = {
   currentAction: 'basic',
   targetMode: 'single',
   selectedTarget: null,
+  computerActor: null,
+  computerTarget: null,
+  computerActionStep: null,
+  computerTurnToken: 0,
+  roundIntroToken: 0,
   combatants: { player: {}, computer: {} },
   pendingHitFeedback: [],
   log: []
@@ -22,6 +27,10 @@ const gameState = {
 const gameRoot = document.getElementById('gameView');
 let gameRoleFilter = 'Todos';
 const MAX_ENERGY = 100;
+const COMPUTER_SELECTION_DELAY = 450;
+const COMPUTER_ATTACK_DELAY = 350;
+const COMPUTER_IMPACT_DELAY = 700;
+const ROUND_INTRO_DURATION = 1200;
 const characterFeedbackTimers = new WeakMap();
 const gameActionSounds = {
   heal: new Audio('sounds/heal.mp3'),
@@ -106,6 +115,8 @@ function renderBoard(containerId, teamNames, slots, options) {
       'battle-cell',
       character ? 'occupied' : 'empty-cell',
       options.selectedActor === name ? 'actor-selected' : '',
+      options.computerActor === name ? 'computer-actor-selected' : '',
+      options.computerTarget === name ? 'computer-target-selected' : '',
       hasActed ? 'actor-acted' : '',
       options.selectedPlacement === name ? 'placement-selected' : '',
       options.targetMode === 'area' ? 'area-target' : '',
@@ -419,6 +430,7 @@ function renderBattleBoards() {
       : canChooseActor ? 'select-actor' : null,
     allowOccupied: true,
     selectedActor: gameState.currentActor,
+    computerTarget: gameState.computerTarget,
     actedActors: gameState.selectedActors,
     targetMode: isChoosingTarget && targetSide === 'player' ? gameState.targetMode : null,
     selectedTarget: isChoosingTarget && targetSide === 'player' ? gameState.selectedTarget : null,
@@ -428,6 +440,7 @@ function renderBattleBoards() {
   renderBoard('enemyBattleBoard', gameState.enemyTeam, gameState.enemySlots, {
     clickAction: isChoosingTarget && targetSide === 'enemy' && gameState.targetMode !== 'area' ? 'select-target' : null,
     allowOccupied: true,
+    computerActor: gameState.computerActor,
     targetMode: isChoosingTarget && targetSide === 'enemy' ? gameState.targetMode : null,
     selectedTarget: isChoosingTarget && targetSide === 'enemy' ? gameState.selectedTarget : null,
     showResources: true,
@@ -440,6 +453,10 @@ function renderActionPicker() {
   const abilityOverlay = document.getElementById('battleAbilities');
   abilityOverlay.innerHTML = '';
   abilityOverlay.classList.add('hidden');
+  if (gameState.phase === 'round-intro') {
+    picker.innerHTML = '';
+    return;
+  }
   if (gameState.activeSide !== 'player') {
     picker.innerHTML = '<p class="game-muted">O computador está escolhendo suas ações...</p>';
     return;
@@ -531,7 +548,16 @@ function executeCurrentAction() {
 function renderBattle() {
   const playerTurn = gameState.activeSide === 'player';
   document.getElementById('roundLabel').textContent = `RODADA ${gameState.round}`;
-  document.getElementById('turnLabel').textContent = playerTurn ? 'Seu turno' : 'Turno do computador';
+  const computerTurnLabel = gameState.computerActionStep === 'selecting'
+    ? `Computador escolhe ${gameState.computerActor}`
+    : gameState.computerActionStep === 'attacking'
+      ? `${gameState.computerActor} ataca ${gameState.computerTarget}`
+      : gameState.computerActionStep === 'impact'
+        ? `${gameState.computerActor} atingiu ${gameState.computerTarget}`
+        : 'Turno do computador';
+  document.getElementById('turnLabel').textContent = gameState.phase === 'round-intro'
+    ? 'Preparando a rodada'
+    : playerTurn ? 'Seu turno' : computerTurnLabel;
   renderActionPicker();
   renderBattleBoards();
   document.getElementById('battleLog').innerHTML = gameState.log.slice().reverse().map(entry => `<li>${entry}</li>`).join('');
@@ -551,16 +577,42 @@ function startBattle() {
     computer: Object.fromEntries(gameState.enemyTeam.map(name => [name, { energy: 0, cooldowns: [0, 0, 0] }]))
   };
   gameState.pendingHitFeedback = [];
-  gameState.phase = 'select';
+  gameState.phase = 'round-intro';
   gameState.round = 1;
   gameState.firstSide = 'player';
   gameState.activeSide = 'player';
   gameState.selectedActors = [];
   gameState.currentActor = null;
+  gameState.computerActor = null;
+  gameState.computerTarget = null;
+  gameState.computerActionStep = null;
+  gameState.computerTurnToken += 1;
   gameState.currentAction = 'basic';
   gameState.selectedTarget = null;
   addLog('A batalha começou. Você age primeiro na rodada 1.');
+  showRoundIntro(() => {
+    gameState.phase = 'select';
+    renderBattle();
+  });
+}
+
+function showRoundIntro(onComplete) {
+  const intro = document.getElementById('roundIntro');
+  const introLabel = document.getElementById('roundIntroLabel');
+  const introToken = ++gameState.roundIntroToken;
+  gameState.phase = 'round-intro';
   renderBattle();
+  introLabel.textContent = `RODADA ${gameState.round}`;
+  intro.classList.remove('hidden', 'round-intro-show');
+  void intro.offsetWidth;
+  intro.classList.add('round-intro-show');
+
+  window.setTimeout(() => {
+    if (gameState.roundIntroToken !== introToken) return;
+    intro.classList.remove('round-intro-show');
+    intro.classList.add('hidden');
+    onComplete();
+  }, ROUND_INTRO_DURATION);
 }
 
 function getSelectedTargetLabel(mode, target, side) {
@@ -599,18 +651,70 @@ function getActionLabel(actor, value) {
   return `Habilidade ${index + 1}: ${actor.skills[index].name}`;
 }
 
-function runComputerTurn() {
+function runComputerTurn(onComplete) {
   gameState.activeSide = 'computer';
+  gameState.phase = 'computer';
   advanceCooldowns('computer');
   const actors = gameState.enemySlots.filter(Boolean).slice(0, 3);
-  actors.forEach(name => {
-    const target = gameState.playerSlots.find(Boolean);
-    if (target) {
-      gameState.pendingHitFeedback.push({ name: target, side: 'player' });
-      addLog(`Computador: ${name} escolheu Ataque básico contra ${target}. Impacto apenas visual; vida inalterada.`);
+  const turnToken = ++gameState.computerTurnToken;
+  let actorIndex = 0;
+
+  function isCurrentTurn() {
+    return gameState.computerTurnToken === turnToken
+      && gameState.stage === 'battle'
+      && gameState.activeSide === 'computer';
+  }
+
+  function attackNext() {
+    if (!isCurrentTurn()) return;
+    if (actorIndex >= actors.length) {
+      gameState.computerActor = null;
+      gameState.computerTarget = null;
+      gameState.computerActionStep = null;
+      addLog('O turno do computador terminou.');
+      if (onComplete) onComplete();
+      else renderBattle();
+      return;
     }
-  });
-  addLog('O turno do computador terminou.');
+
+    const name = actors[actorIndex++];
+    const target = gameState.playerSlots.find(Boolean);
+    if (!target) {
+      attackNext();
+      return;
+    }
+
+    gameState.computerActor = name;
+    gameState.computerTarget = null;
+    gameState.computerActionStep = 'selecting';
+    renderBattle();
+
+    window.setTimeout(() => {
+      if (!isCurrentTurn()) return;
+      gameState.computerTarget = target;
+      gameState.computerActionStep = 'attacking';
+      playGameActionSound(gameCharacter(name), 'basic');
+      renderBattle();
+
+      window.setTimeout(() => {
+        if (!isCurrentTurn()) return;
+        gameState.pendingHitFeedback.push({ name: target, side: 'player' });
+        addLog(`Computador: ${name} escolheu Ataque básico contra ${target}. Impacto apenas visual; vida inalterada.`);
+        gameState.computerActionStep = 'impact';
+        renderBattle();
+
+        window.setTimeout(() => {
+          if (!isCurrentTurn()) return;
+          gameState.computerActor = null;
+          gameState.computerTarget = null;
+          gameState.computerActionStep = null;
+          attackNext();
+        }, COMPUTER_IMPACT_DELAY);
+      }, COMPUTER_ATTACK_DELAY);
+    }, COMPUTER_SELECTION_DELAY);
+  }
+
+  attackNext();
 }
 
 function endActiveTurn() {
@@ -619,8 +723,7 @@ function endActiveTurn() {
   if (wasFirst) {
     gameState.activeSide = gameState.firstSide === 'player' ? 'computer' : 'player';
     if (gameState.activeSide === 'computer') {
-      runComputerTurn();
-      finishRound();
+      runComputerTurn(finishRound);
     }
     return;
   }
@@ -631,20 +734,25 @@ function finishRound() {
   gameState.round += 1;
   gameState.firstSide = gameState.round % 2 === 1 ? 'player' : 'computer';
   gameState.activeSide = gameState.firstSide;
-  addLog(`Rodada ${gameState.round} iniciada. ${gameState.firstSide === 'player' ? 'Você' : 'O computador'} age primeiro.`);
-  if (gameState.activeSide === 'computer') {
-    runComputerTurn();
-    gameState.activeSide = 'player';
-    advanceCooldowns('player');
-  } else {
-    advanceCooldowns('player');
-  }
-  gameState.phase = 'select';
   gameState.selectedActors = [];
   gameState.currentActor = null;
   gameState.currentAction = 'basic';
   gameState.selectedTarget = null;
-  renderBattle();
+  addLog(`Rodada ${gameState.round} iniciada. ${gameState.firstSide === 'player' ? 'Você' : 'O computador'} age primeiro.`);
+  showRoundIntro(() => {
+    if (gameState.activeSide === 'computer') {
+      runComputerTurn(() => {
+        gameState.activeSide = 'player';
+        advanceCooldowns('player');
+        gameState.phase = 'select';
+        renderBattle();
+      });
+      return;
+    }
+    advanceCooldowns('player');
+    gameState.phase = 'select';
+    renderBattle();
+  });
 }
 
 function advanceCooldowns(side) {
