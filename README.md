@@ -17,5 +17,10 @@ Extraia o ZIP e abra `index.html` no navegador. Não precisa instalar dependênc
 - Ficha individual com atributos, passiva, três habilidades, suprema e buff associado.
 - Seções de referência para efeitos de status e buffs.
 - Batalha por turnos com energia inicial 0, ganho de energia por habilidade normal, recargas de 0–4 turnos e suprema que exige 100 energia e a consome por completo.
+- Dano reduzido por defesa/resistência, evasão diminuída pela precisão do atacante e acertos críticos que aplicam o Crítico Power.
+- Habilidades de cura restauram vida com base no poder mágico do curador, sem ultrapassar a vida máxima.
+
+O dano mitigado usa `Dano × 100 / (100 + Defesa)`. A chance efetiva de evasão é `max(0, Evasão do alvo − Precisão do atacante)`; em um crítico, o Crítico Power é somado ao dano pós-defesa.
+Uma habilidade normal cura `8 + 10% do Poder Mágico`; uma suprema cura `12 + 15%`. A recuperação é limitada à vida que falta ao alvo.
 
 Os dados são propostas iniciais do RPG, não estatísticas ou habilidades oficiais da obra.

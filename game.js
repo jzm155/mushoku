@@ -67,6 +67,25 @@ function getCombatantState(name, side) {
   return gameState.combatants[side][name];
 }
 
+function createCombatantState(name) {
+  return {
+    health: gameCharacter(name).stats[0],
+    energy: 0,
+    cooldowns: [0, 0, 0]
+  };
+}
+
+function isCombatantAlive(name, side) {
+  const combatant = getCombatantState(name, side);
+  return Boolean(combatant && combatant.health > 0);
+}
+
+function hasLivingCombatants(side) {
+  const slots = side === 'player' ? gameState.playerSlots : gameState.enemySlots;
+  const combatantSide = side === 'player' ? 'player' : 'computer';
+  return slots.some(name => name && isCombatantAlive(name, combatantSide));
+}
+
 function isActionAvailable(actor, actionType) {
   const combatant = getCombatantState(actor.name, 'player');
   if (actionType === 'ultimate') return combatant.energy >= MAX_ENERGY;
@@ -95,8 +114,21 @@ function renderBoard(containerId, teamNames, slots, options) {
   const container = document.getElementById(containerId);
   container.innerHTML = slots.map((name, position) => {
     const character = name ? gameCharacter(name) : null;
+    const combatant = character && options.showResources
+      ? getCombatantState(name, options.boardSide === 'enemy' ? 'computer' : options.boardSide)
+      : null;
+    const defeated = Boolean(combatant && combatant.health <= 0);
     const hasActed = Boolean(name && options.actedActors?.includes(name));
-    const targetable = options.targetMode === 'single' && Boolean(character);
+    const targetable = options.targetMode === 'single' && Boolean(character) && !defeated;
+    const targetLineHasLiving = ['row', 'column'].includes(options.targetMode)
+      ? slots.some((slotName, slotPosition) => {
+        const sameLine = options.targetMode === 'row'
+          ? Math.floor(slotPosition / 3) === Math.floor(position / 3)
+          : slotPosition % 3 === position % 3;
+        const side = options.boardSide === 'enemy' ? 'computer' : options.boardSide;
+        return sameLine && slotName && (!options.showResources || isCombatantAlive(slotName, side));
+      })
+      : true;
     const isSelected = options.targetMode === 'area'
       ? options.selectedTarget === 'all'
       : options.selectedTarget === (
@@ -109,14 +141,14 @@ function renderBoard(containerId, teamNames, slots, options) {
     const selectableTarget = options.targetMode === 'single'
       ? targetable && (options.selectedTarget === null || isSelected)
       : options.targetMode === 'area'
-        ? Boolean(character) && (options.selectedTarget === null || isSelected)
-        : ['row', 'column'].includes(options.targetMode) && (options.selectedTarget === null || isSelected);
+        ? Boolean(character) && !defeated && (options.selectedTarget === null || isSelected)
+        : ['row', 'column'].includes(options.targetMode) && targetLineHasLiving && (options.selectedTarget === null || isSelected);
     const targetAllowed = !options.targetNames || options.targetNames.includes(name);
     const availableTarget = selectableTarget && Boolean(character) && targetAllowed;
     const clickable = options.targetMode
       ? Boolean(options.clickAction && selectableTarget && targetAllowed)
       : options.clickAction && (options.clickAction === 'select-actor'
-        ? Boolean(name && !hasActed)
+        ? Boolean(name && !hasActed && !defeated)
         : !name || options.allowOccupied);
     const classes = [
       'battle-cell',
@@ -125,6 +157,7 @@ function renderBoard(containerId, teamNames, slots, options) {
       options.computerActor === name ? 'computer-actor-selected' : '',
       options.computerTarget === name ? 'computer-target-selected' : '',
       hasActed ? 'actor-acted' : '',
+      defeated ? 'defeated' : '',
       options.selectedPlacement === name ? 'placement-selected' : '',
       options.targetMode === 'area' ? 'area-target' : '',
       ['row', 'column'].includes(options.targetMode) ? 'line-target' : '',
@@ -137,11 +170,8 @@ function renderBoard(containerId, teamNames, slots, options) {
     const boardSide = options.boardSide ? `data-side="${options.boardSide}"` : '';
     const characterName = name ? `data-name="${escapeGameText(name)}"` : '';
     const positionData = `data-position="${position}"`;
-    const combatant = character && options.showResources
-      ? getCombatantState(name, options.boardSide === 'enemy' ? 'computer' : options.boardSide)
-      : null;
     const resources = combatant
-      ? `${renderResourceBar('Vida', character.stats[0], character.stats[0], 'health-resource')}${renderResourceBar('Energia', combatant.energy, MAX_ENERGY, 'energy-resource')}`
+      ? `${renderResourceBar('Vida', combatant.health, character.stats[0], 'health-resource')}${renderResourceBar('Energia', combatant.energy, MAX_ENERGY, 'energy-resource')}`
       : '';
     const content = character
       ? `<img src="${character.portrait}" alt=""><span class="battle-cell-position">${position + 1}</span>`
@@ -204,7 +234,7 @@ function showCharacterFeedback(name, side, type, amount) {
     const healLabel = document.createElement('span');
     healLabel.className = 'heal-feedback-label';
     healLabel.setAttribute('aria-hidden', 'true');
-    healLabel.textContent = '+ Cura';
+    healLabel.textContent = Number.isFinite(amount) && amount > 0 ? `+${Math.round(amount)} PV` : '+ Cura';
     tile.append(healLabel);
     window.setTimeout(() => {
       if (healLabel.isConnected) healLabel.remove();
@@ -269,7 +299,9 @@ function getActionAbility(actor, actionType) {
 
 function isHealingAction(actor, actionType) {
   const ability = getActionAbility(actor, actionType);
-  return /\b(?:cura|curar|recupera|regenera)\b/i.test(`${ability.name} ${ability.description || ability.desc}`);
+  const description = `${ability.name} ${ability.description || ability.desc}`;
+  return /\b(?:cura(?:r)?|recupera|restaura)(?=$|[\s.,!?;:])/i.test(description)
+    || /\bregenera(?:r)?\s+(?:a\s+)?(?:própria\s+)?vida\b/i.test(description);
 }
 
 function isDamageAction(actor, actionType) {
@@ -292,6 +324,108 @@ function getActionDamageTypes(character, action) {
       : readsAsPhysical
         ? ['Físico']
         : [character.stats[5] > character.stats[4] ? 'Mágico' : 'Físico'];
+}
+
+function getActionTargetNames(slots, side, targetMode, selectedTarget) {
+  const combatantSide = side === 'player' ? 'player' : 'computer';
+  return slots.filter((name, position) => {
+    if (!name || !isCombatantAlive(name, combatantSide)) return false;
+    if (targetMode === 'area') return true;
+    if (targetMode === 'single') return position === selectedTarget;
+    if (targetMode === 'row') return Math.floor(position / 3) === selectedTarget;
+    return targetMode === 'column' && position % 3 === selectedTarget;
+  });
+}
+
+function calculateEvasionChance(attacker, target) {
+  return Math.max(0, Math.min(100, target.stats[6] - attacker.stats[7]));
+}
+
+function calculateDamageAfterDefense(attacker, target, actionType) {
+  const ability = getActionAbility(attacker, actionType);
+  const action = {
+    value: actionType,
+    name: ability.name,
+    description: ability.description || ability.desc
+  };
+  const damageTypes = getActionDamageTypes(attacker, action);
+  const rule = abilityDamageRules[actionType === 'basic' ? 'basic' : actionType === 'ultimate' ? 'ultimate' : 'skill'];
+  return damageTypes.reduce((total, type) => {
+    const attributeIndex = type === 'Mágico' ? 5 : 4;
+    const defenseIndex = type === 'Mágico' ? 3 : 2;
+    const baseDamage = rule.base / damageTypes.length;
+    const attributeDamage = attacker.stats[attributeIndex] * rule.attributePercent / 100;
+    const defense = target.stats[defenseIndex];
+    return total + (baseDamage + attributeDamage) * 100 / (100 + defense);
+  }, 0);
+}
+
+function applyDamage(attacker, target, actionType, targetSide) {
+  const targetCombatant = getCombatantState(target.name, targetSide === 'player' ? 'player' : 'computer');
+  if (!targetCombatant || targetCombatant.health <= 0) return null;
+
+  const evasionChance = calculateEvasionChance(attacker, target);
+  if (Math.random() * 100 < evasionChance) {
+    return { name: target.name, evaded: true, evasionChance };
+  }
+
+  const damageAfterDefense = calculateDamageAfterDefense(attacker, target, actionType);
+  const criticalChance = Math.max(0, Math.min(100, attacker.stats[8]));
+  const critical = Math.random() * 100 < criticalChance;
+  const criticalMultiplier = critical ? 1 + Math.max(0, attacker.stats[9]) / 100 : 1;
+  const healthBefore = targetCombatant.health;
+  const damage = Math.min(healthBefore, Math.max(1, Math.round(damageAfterDefense * criticalMultiplier)));
+  targetCombatant.health -= damage;
+  gameState.pendingHitFeedback.push({ name: target.name, side: targetSide, type: 'damage', amount: damage });
+
+  return {
+    name: target.name,
+    damage,
+    critical,
+    health: targetCombatant.health,
+    maxHealth: target.stats[0]
+  };
+}
+
+function resolveActionDamage(actor, actionType, targetMode, selectedTarget, targetSide) {
+  const slots = targetSide === 'player' ? gameState.playerSlots : gameState.enemySlots;
+  const targets = getActionTargetNames(slots, targetSide, targetMode, selectedTarget);
+  return targets
+    .map(name => applyDamage(actor, gameCharacter(name), actionType, targetSide))
+    .filter(Boolean);
+}
+
+function applyHealing(healer, target, actionType) {
+  const targetCombatant = getCombatantState(target.name, 'player');
+  if (!targetCombatant || targetCombatant.health <= 0) return null;
+
+  const rule = abilityDamageRules[actionType === 'ultimate' ? 'ultimate' : 'skill'];
+  const baseHealing = rule.base + healer.stats[5] * rule.attributePercent / 100;
+  const maxHealth = target.stats[0];
+  const healthBefore = targetCombatant.health;
+  const healed = Math.max(0, Math.min(maxHealth - healthBefore, Math.max(1, Math.round(baseHealing))));
+  targetCombatant.health += healed;
+  if (healed > 0) gameState.pendingHitFeedback.push({ name: target.name, side: 'player', type: 'heal', amount: healed });
+
+  return { name: target.name, healed, health: targetCombatant.health, maxHealth };
+}
+
+function resolveActionHealing(healer, actionType, targetMode, selectedTarget) {
+  const targets = getActionTargetNames(gameState.playerSlots, 'player', targetMode, selectedTarget);
+  return targets
+    .map(name => applyHealing(healer, gameCharacter(name), actionType))
+    .filter(Boolean);
+}
+
+function formatDamageOutcome(outcome) {
+  if (outcome.evaded) return `${outcome.name} desviou (${outcome.evasionChance}% de evasão).`;
+  return `${outcome.name} recebeu ${outcome.damage} de dano${outcome.critical ? ' crítico' : ''} e ficou com ${outcome.health}/${outcome.maxHealth} de vida.`;
+}
+
+function formatHealingOutcome(outcome) {
+  return outcome.healed > 0
+    ? `${outcome.name} recuperou ${outcome.healed} de vida (${outcome.health}/${outcome.maxHealth}).`
+    : `${outcome.name} já estava com a vida cheia (${outcome.health}/${outcome.maxHealth}).`;
 }
 
 function playGameActionSound(actor, actionType) {
@@ -319,27 +453,6 @@ function playGameSound(soundType) {
 function isSelfHealingAction(actor, actionType) {
   const ability = getActionAbility(actor, actionType);
   return /\bprópri[oa]\b/i.test(`${ability.name} ${ability.description || ability.desc}`);
-}
-
-function queueActionFeedback(actor, actionType, targetMode, selectedTarget) {
-  const ability = getActionAbility(actor, actionType);
-  const healing = isHealingAction(actor, actionType);
-  if (!healing && !abilityDealsDirectDamage({
-    value: actionType,
-    name: ability.name,
-    description: ability.description || ability.desc
-  })) return;
-
-  const side = healing ? 'player' : 'enemy';
-  const slots = side === 'player' ? gameState.playerSlots : gameState.enemySlots;
-  const targets = slots.filter((name, position) => {
-    if (!name) return false;
-    if (targetMode === 'area') return true;
-    if (targetMode === 'single') return position === selectedTarget;
-    if (targetMode === 'row') return Math.floor(position / 3) === selectedTarget;
-    return targetMode === 'column' && position % 3 === selectedTarget;
-  });
-  targets.forEach(name => gameState.pendingHitFeedback.push({ name, side, type: healing ? 'heal' : 'damage' }));
 }
 
 function getAbilityEffectType(action, dealsDamage) {
@@ -477,12 +590,16 @@ function renderActionPicker() {
   const abilityOverlay = document.getElementById('battleAbilities');
   abilityOverlay.innerHTML = '';
   abilityOverlay.classList.add('hidden');
+  if (gameState.phase === 'finished') {
+    picker.innerHTML = '<button class="game-primary" type="button" data-game-action="restart-battle">Nova partida</button>';
+    return;
+  }
   if (gameState.phase === 'round-intro') {
     picker.innerHTML = '';
     return;
   }
   if (gameState.activeSide !== 'player') {
-    picker.innerHTML = '<p class="game-muted">O computador está escolhendo suas ações...</p>';
+    picker.innerHTML = '';
     return;
   }
 
@@ -529,7 +646,12 @@ function executeCurrentAction() {
   const targetLabel = getSelectedTargetLabel(targetMode, gameState.selectedTarget, targetSide);
   const combatant = getCombatantState(actor.name, 'player');
   playGameActionSound(actor, actionType);
-  queueActionFeedback(actor, actionType, targetMode, gameState.selectedTarget);
+  const healingOutcomes = isHealingAction(actor, actionType)
+    ? resolveActionHealing(actor, actionType, targetMode, gameState.selectedTarget)
+    : [];
+  const damageOutcomes = isDamageAction(actor, actionType)
+    ? resolveActionDamage(actor, actionType, targetMode, gameState.selectedTarget, targetSide)
+    : [];
   let resourceLog = '';
   if (actionType === 'ultimate') {
     const consumedEnergy = combatant.energy;
@@ -543,12 +665,22 @@ function executeCurrentAction() {
     combatant.cooldowns[skillIndex] = skill.cooldownTurns;
     resourceLog = ` +${gainedEnergy} energia (${combatant.energy}/${MAX_ENERGY}); recarga de ${skill.cooldownTurns} turnos.`;
   }
-  addLog(`${actor.name}: ${getActionLabel(actor, actionType)} → ${targetLabel}.${resourceLog} Dano, cura e efeitos não aplicados; vida inalterada.`);
+  const outcomeLog = healingOutcomes.length
+    ? ` ${healingOutcomes.map(formatHealingOutcome).join(' ')}`
+    : damageOutcomes.length
+      ? ` ${damageOutcomes.map(formatDamageOutcome).join(' ')}`
+      : ' Dano, cura e efeitos não aplicados; vida inalterada.';
+  addLog(`${actor.name}: ${getActionLabel(actor, actionType)} → ${targetLabel}.${resourceLog}${outcomeLog}`);
   gameState.selectedActors.push(gameState.currentActor);
   gameState.currentActor = null;
   gameState.currentAction = 'basic';
   gameState.selectedTarget = null;
-  if (gameState.selectedActors.length >= Math.min(3, gameState.playerSlots.filter(Boolean).length)) {
+  if (!hasLivingCombatants('enemy')) {
+    finishBattle('player');
+    return;
+  }
+  const livingPlayerCount = gameState.playerSlots.filter(name => name && isCombatantAlive(name, 'player')).length;
+  if (gameState.selectedActors.length >= Math.min(3, livingPlayerCount)) {
     gameState.phase = 'select';
     endActiveTurn();
     return;
@@ -560,23 +692,58 @@ function executeCurrentAction() {
 function renderBattle() {
   const playerTurn = gameState.activeSide === 'player';
   document.getElementById('roundLabel').textContent = `RODADA ${gameState.round}`;
-  const computerTurnLabel = gameState.computerActionStep === 'selecting'
-    ? `Computador escolhe ${gameState.computerActor}`
-    : gameState.computerActionStep === 'attacking'
-      ? `${gameState.computerActor} ataca ${gameState.computerTarget}`
-      : gameState.computerActionStep === 'impact'
-        ? `${gameState.computerActor} atingiu ${gameState.computerTarget}`
-        : 'Turno do computador';
-  document.getElementById('turnLabel').textContent = gameState.phase === 'round-intro'
-    ? 'Preparando a rodada'
-    : playerTurn ? 'Seu turno' : computerTurnLabel;
+  document.getElementById('turnLabel').textContent = playerTurn ? 'Seu turno' : 'Turno adversário';
   renderActionPicker();
   renderBattleBoards();
   document.getElementById('battleLog').innerHTML = gameState.log.slice().reverse().map(entry => `<li>${entry}</li>`).join('');
-  gameState.pendingHitFeedback.splice(0).forEach(({ name, side, type = 'damage' }) => {
-    if (type === 'heal') showCharacterFeedback(name, side, 'heal');
-    else showDamageFeedback(name, side);
+  gameState.pendingHitFeedback.splice(0).forEach(({ name, side, type = 'damage', amount }) => {
+    if (type === 'heal') showCharacterFeedback(name, side, 'heal', amount);
+    else showDamageFeedback(name, side, amount);
   });
+}
+
+function finishBattle(winnerSide) {
+  if (gameState.phase === 'finished') return;
+  gameState.phase = 'finished';
+  gameState.activeSide = winnerSide;
+  gameState.currentActor = null;
+  gameState.computerActor = null;
+  gameState.computerTarget = null;
+  gameState.computerActionStep = null;
+  addLog(winnerSide === 'player' ? 'Sua equipe venceu a batalha.' : 'Sua equipe foi derrotada.');
+  showBattleAnnouncement('FIM DE PARTIDA', winnerSide === 'player' ? 'VITÓRIA' : 'DERROTA');
+}
+
+function restartBattle() {
+  gameState.computerTurnToken += 1;
+  gameState.roundIntroToken += 1;
+  gameState.selected = [];
+  gameState.playerSlots = Array(9).fill(null);
+  gameState.enemyTeam = [];
+  gameState.enemySlots = Array(9).fill(null);
+  gameState.placementSelection = null;
+  gameState.stage = 'setup';
+  gameState.round = 1;
+  gameState.firstSide = 'player';
+  gameState.activeSide = 'player';
+  gameState.phase = 'setup';
+  gameState.selectedActors = [];
+  gameState.currentActor = null;
+  gameState.currentAction = 'basic';
+  gameState.targetMode = 'single';
+  gameState.selectedTarget = null;
+  gameState.computerActor = null;
+  gameState.computerTarget = null;
+  gameState.computerActionStep = null;
+  gameState.combatants = { player: {}, computer: {} };
+  gameState.pendingHitFeedback = [];
+  gameState.log = [];
+  document.getElementById('gameSetup').classList.remove('hidden');
+  document.getElementById('gamePlacement').classList.add('hidden');
+  document.getElementById('gameBattle').classList.add('hidden');
+  document.getElementById('roundIntro').classList.add('hidden');
+  renderGameRoster();
+  renderPlacement();
 }
 
 function addLog(message) {
@@ -585,8 +752,8 @@ function addLog(message) {
 
 function startBattle() {
   gameState.combatants = {
-    player: Object.fromEntries(gameState.selected.map(name => [name, { energy: 0, cooldowns: [0, 0, 0] }])),
-    computer: Object.fromEntries(gameState.enemyTeam.map(name => [name, { energy: 0, cooldowns: [0, 0, 0] }]))
+    player: Object.fromEntries(gameState.selected.map(name => [name, createCombatantState(name)])),
+    computer: Object.fromEntries(gameState.enemyTeam.map(name => [name, createCombatantState(name)]))
   };
   gameState.pendingHitFeedback = [];
   gameState.phase = 'round-intro';
@@ -609,12 +776,18 @@ function startBattle() {
 }
 
 function showRoundIntro(onComplete) {
+  gameState.phase = 'round-intro';
+  showBattleAnnouncement('NOVA RODADA', `RODADA ${gameState.round}`, onComplete);
+}
+
+function showBattleAnnouncement(title, message, onComplete) {
   const intro = document.getElementById('roundIntro');
+  const introTitle = document.getElementById('roundIntroTitle');
   const introLabel = document.getElementById('roundIntroLabel');
   const introToken = ++gameState.roundIntroToken;
-  gameState.phase = 'round-intro';
   renderBattle();
-  introLabel.textContent = `RODADA ${gameState.round}`;
+  introTitle.textContent = title;
+  introLabel.textContent = message;
   intro.classList.remove('hidden', 'round-intro-show');
   void intro.offsetWidth;
   intro.classList.add('round-intro-show');
@@ -623,7 +796,7 @@ function showRoundIntro(onComplete) {
     if (gameState.roundIntroToken !== introToken) return;
     intro.classList.remove('round-intro-show');
     intro.classList.add('hidden');
-    onComplete();
+    if (onComplete) onComplete();
   }, ROUND_INTRO_DURATION);
 }
 
@@ -631,7 +804,11 @@ function getSelectedTargetLabel(mode, target, side) {
   const slots = side === 'player' ? gameState.playerSlots : gameState.enemySlots;
   const teamLabel = side === 'player' ? 'aliados' : 'inimigos';
   if (mode === 'single') return slots[target];
-  if (mode === 'area') return `todos os ${teamLabel} (${slots.filter(Boolean).join(', ')})`;
+  if (mode === 'area') {
+    const combatantSide = side === 'player' ? 'player' : 'computer';
+    const targets = slots.filter(name => name && isCombatantAlive(name, combatantSide));
+    return `todos os ${teamLabel} (${targets.join(', ')})`;
+  }
   if (mode === 'row') return `linha ${target + 1} dos ${teamLabel}`;
   return `coluna ${target + 1} dos ${teamLabel}`;
 }
@@ -670,7 +847,7 @@ function runComputerTurn(onComplete) {
   gameState.activeSide = 'computer';
   gameState.phase = 'computer';
   advanceCooldowns('computer');
-  const actors = gameState.enemySlots.filter(Boolean).slice(0, 3);
+  const actors = gameState.enemySlots.filter(name => name && isCombatantAlive(name, 'computer')).slice(0, 3);
   const turnToken = ++gameState.computerTurnToken;
   let actorIndex = 0;
 
@@ -686,6 +863,10 @@ function runComputerTurn(onComplete) {
       gameState.computerActor = null;
       gameState.computerTarget = null;
       gameState.computerActionStep = null;
+      if (!hasLivingCombatants('player')) {
+        finishBattle('computer');
+        return;
+      }
       addLog('O turno do computador terminou.');
       if (onComplete) onComplete();
       else renderBattle();
@@ -693,9 +874,9 @@ function runComputerTurn(onComplete) {
     }
 
     const name = actors[actorIndex++];
-    const target = gameState.playerSlots.find(Boolean);
+    const target = gameState.playerSlots.find(name => name && isCombatantAlive(name, 'player'));
     if (!target) {
-      attackNext();
+      finishBattle('computer');
       return;
     }
 
@@ -713,10 +894,14 @@ function runComputerTurn(onComplete) {
 
       window.setTimeout(() => {
         if (!isCurrentTurn()) return;
-        gameState.pendingHitFeedback.push({ name: target, side: 'player' });
-        addLog(`Computador: ${name} escolheu Ataque básico contra ${target}. Impacto apenas visual; vida inalterada.`);
+        const outcome = applyDamage(gameCharacter(name), gameCharacter(target), 'basic', 'player');
+        addLog(`Computador: ${name} usou Ataque básico contra ${target}. ${outcome ? formatDamageOutcome(outcome) : 'O alvo não recebeu dano.'}`);
         gameState.computerActionStep = 'impact';
         renderBattle();
+        if (!hasLivingCombatants('player')) {
+          finishBattle('computer');
+          return;
+        }
 
         window.setTimeout(() => {
           if (!isCurrentTurn()) return;
@@ -843,9 +1028,12 @@ function handleGameClick(event) {
     document.getElementById('gamePlacement').classList.add('hidden');
     document.getElementById('gameBattle').classList.remove('hidden');
     startBattle();
+  } else if (action === 'restart-battle') {
+    restartBattle();
   } else if (action === 'select-actor') {
     if (!['select', 'resolve'].includes(gameState.phase) || gameState.activeSide !== 'player' || !name) return;
-    if (gameState.selectedActors.includes(name) || gameState.selectedActors.length >= Math.min(3, gameState.playerSlots.filter(Boolean).length)) return;
+    const livingPlayerCount = gameState.playerSlots.filter(slotName => slotName && isCombatantAlive(slotName, 'player')).length;
+    if (gameState.selectedActors.includes(name) || gameState.selectedActors.length >= Math.min(3, livingPlayerCount)) return;
     gameState.currentActor = name;
     gameState.phase = 'resolve';
     gameState.currentAction = 'basic';

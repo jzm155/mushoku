@@ -88,6 +88,7 @@
 #gamePlacement #playerPlacementBoard.has-placement-selection .battle-cell:not(:disabled):hover{border:2px solid #c1a76f;background:#c1a76f22}
 .battle-cell.actor-selected{border:3px solid transparent;outline:0}
 .battle-cell.actor-acted{filter:saturate(.35);opacity:.45}
+.battle-cell.defeated{filter:grayscale(1);opacity:.4}
 .battle-cell.computer-actor-selected{outline:2px solid #fb923c;outline-offset:1px;box-shadow:0 0 14px rgba(249,115,22,.85);animation:computer-actor-pulse .7s ease-in-out infinite alternate}
 .battle-cell.computer-target-selected{border-color:#ef4444;outline:2px solid #ef4444;outline-offset:1px;box-shadow:0 0 16px rgba(239,68,68,.8)}
 @property --target-border-angle{syntax:'<angle>';inherits:false;initial-value:0deg}
