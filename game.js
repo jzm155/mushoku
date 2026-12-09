@@ -4,7 +4,10 @@ const gameState = {
   enemyTeam: [],
   enemySlots: Array(9).fill(null),
   placementSelection: null,
-  stage: 'setup',
+  stage: 'teams',
+  teamMode: 'quick',
+  editingTeamId: null,
+  selectedTeamId: null,
   round: 1,
   firstSide: 'player',
   activeSide: 'player',
@@ -26,6 +29,8 @@ const gameState = {
 
 const gameRoot = document.getElementById('gameView');
 let gameRoleFilter = 'Todos';
+const SAVED_TEAMS_KEY = 'grimoireMushokuTeams';
+let savedTeams = loadSavedTeams();
 const MAX_ENERGY = 100;
 const COMPUTER_SELECTION_DELAY = 450;
 const COMPUTER_ATTACK_DELAY = 350;
@@ -53,6 +58,101 @@ function escapeGameText(value) {
     '"': '&quot;',
     "'": '&#39;'
   })[character]);
+}
+
+function setTeamNotice(message) {
+  document.getElementById('teamNotice').textContent = message;
+}
+
+function isValidSavedTeam(team) {
+  return Boolean(team
+    && typeof team.id === 'string'
+    && typeof team.name === 'string'
+    && team.name.trim()
+    && Array.isArray(team.characters)
+    && team.characters.length === 5
+    && new Set(team.characters).size === 5
+    && team.characters.every(name => gameCharacter(name))
+    && Array.isArray(team.slots)
+    && team.slots.length === 9
+    && team.slots.filter(Boolean).length === 5
+    && team.slots.filter(Boolean).every(name => team.characters.includes(name))
+    && team.characters.every(name => team.slots.includes(name)));
+}
+
+function loadSavedTeams() {
+  try {
+    const storedTeams = localStorage.getItem(SAVED_TEAMS_KEY);
+    if (!storedTeams) return [];
+    const parsedTeams = JSON.parse(storedTeams);
+    if (!Array.isArray(parsedTeams)) throw new Error('Invalid saved teams');
+    const teams = parsedTeams.filter(isValidSavedTeam).slice(0, 5);
+    if (teams.length !== parsedTeams.length) {
+      setTeamNotice('Algumas equipes salvas estavam inválidas e não foram carregadas.');
+    }
+    return teams;
+  } catch {
+    setTeamNotice('Não foi possível carregar as equipes salvas neste navegador.');
+    return [];
+  }
+}
+
+function persistSavedTeams(teams) {
+  try {
+    localStorage.setItem(SAVED_TEAMS_KEY, JSON.stringify(teams));
+    setTeamNotice('');
+    return true;
+  } catch {
+    setTeamNotice('Não foi possível salvar. Verifique o espaço e as permissões do navegador.');
+    return false;
+  }
+}
+
+function renderTeamHub() {
+  document.getElementById('savedTeamCount').textContent = `${savedTeams.length} / 5`;
+  document.getElementById('createTeam').disabled = savedTeams.length >= 5;
+  document.getElementById('startSelectedTeam').disabled = !savedTeams.some(team => team.id === gameState.selectedTeamId);
+  document.getElementById('savedTeams').innerHTML = savedTeams.length
+    ? savedTeams.map(team => {
+      const members = team.characters.map(name => {
+        const character = gameCharacter(name);
+        const position = team.slots.indexOf(name) + 1;
+        return `<div class="saved-team-member" style="--accent:${roleColors[character.role]}">
+          <img src="${character.portrait}" alt="">
+          <span>${escapeGameText(name)}</span>
+          <small>POS. ${position}</small>
+        </div>`;
+      }).join('');
+      const isSelected = team.id === gameState.selectedTeamId;
+      return `<article class="saved-team-card${isSelected ? ' selected-team' : ''}">
+        <div class="saved-team-heading"><div><small>EQUIPE SALVA</small><h3>${escapeGameText(team.name)}</h3></div><b>5 / 5</b></div>
+        <div class="saved-team-members">${members}</div>
+        <div class="saved-team-actions">
+          <button class="game-primary" type="button" data-game-action="select-team" data-team-id="${escapeGameText(team.id)}" aria-pressed="${isSelected}">${isSelected ? 'Equipe selecionada ✓' : 'Selecionar equipe'}</button>
+          <button class="game-secondary" type="button" data-game-action="edit-team" data-team-id="${escapeGameText(team.id)}">Editar</button>
+          <button class="game-secondary danger" type="button" data-game-action="delete-team" data-team-id="${escapeGameText(team.id)}">Excluir</button>
+        </div>
+      </article>`;
+    }).join('')
+    : '<p class="teams-empty">Você ainda não salvou equipes. Crie uma formação ou comece uma partida avulsa.</p>';
+}
+
+function setGameStage(stage) {
+  gameState.stage = stage;
+  document.getElementById('gameTeams').classList.toggle('hidden', stage !== 'teams');
+  document.getElementById('gameSetup').classList.toggle('hidden', stage !== 'setup');
+  document.getElementById('gamePlacement').classList.toggle('hidden', stage !== 'placement');
+  document.getElementById('gameBattle').classList.toggle('hidden', stage !== 'battle');
+}
+
+function prepareEnemyTeam() {
+  gameState.enemyTeam = characters
+    .filter(character => !gameState.selected.includes(character.name))
+    .slice(0, gameState.selected.length)
+    .map(character => character.name);
+  gameState.enemySlots = Array(9).fill(null);
+  [0, 2, 4, 6, 8].slice(0, gameState.enemyTeam.length)
+    .forEach((position, index) => { gameState.enemySlots[position] = gameState.enemyTeam[index]; });
 }
 
 function renderResourceBar(label, value, maxValue, resourceType) {
@@ -259,6 +359,12 @@ function showDamageFeedback(name, side, amount) {
 
 function renderPlacement() {
   document.getElementById('placementCount').textContent = `${gameState.playerSlots.filter(Boolean).length} / ${gameState.selected.length} posições`;
+  const isSavingTeam = gameState.teamMode !== 'quick';
+  document.getElementById('teamNameField').classList.toggle('hidden', !isSavingTeam);
+  document.getElementById('saveGameTeam').classList.toggle('hidden', !isSavingTeam);
+  document.getElementById('startBattle').classList.toggle('hidden', isSavingTeam);
+  document.getElementById('saveGameTeam').disabled = gameState.playerSlots.filter(Boolean).length !== 5
+    || !document.getElementById('teamName').value.trim();
   document.getElementById('placementRoster').innerHTML = gameState.selected.map(name => {
     const placed = gameState.playerSlots.includes(name);
     const character = gameCharacter(name);
@@ -272,7 +378,6 @@ function renderPlacement() {
     allowOccupied: true,
     selectedPlacement: gameState.placementSelection
   });
-  renderBoard('enemyPlacementBoard', gameState.enemyTeam, gameState.enemySlots, {});
   document.getElementById('startBattle').disabled = gameState.playerSlots.filter(Boolean).length !== gameState.selected.length;
 }
 
@@ -722,7 +827,9 @@ function restartBattle() {
   gameState.enemyTeam = [];
   gameState.enemySlots = Array(9).fill(null);
   gameState.placementSelection = null;
-  gameState.stage = 'setup';
+  gameState.teamMode = 'quick';
+  gameState.editingTeamId = null;
+  gameState.stage = 'teams';
   gameState.round = 1;
   gameState.firstSide = 'player';
   gameState.activeSide = 'player';
@@ -738,9 +845,9 @@ function restartBattle() {
   gameState.combatants = { player: {}, computer: {} };
   gameState.pendingHitFeedback = [];
   gameState.log = [];
-  document.getElementById('gameSetup').classList.remove('hidden');
-  document.getElementById('gamePlacement').classList.add('hidden');
-  document.getElementById('gameBattle').classList.add('hidden');
+  document.getElementById('teamName').value = '';
+  renderTeamHub();
+  setGameStage('teams');
   document.getElementById('roundIntro').classList.add('hidden');
   renderGameRoster();
   renderPlacement();
@@ -751,6 +858,7 @@ function addLog(message) {
 }
 
 function startBattle() {
+  prepareEnemyTeam();
   gameState.combatants = {
     player: Object.fromEntries(gameState.selected.map(name => [name, createCombatantState(name)])),
     computer: Object.fromEntries(gameState.enemyTeam.map(name => [name, createCombatantState(name)]))
@@ -961,6 +1069,73 @@ function advanceCooldowns(side) {
   });
 }
 
+function saveCurrentTeam() {
+  const name = document.getElementById('teamName').value.trim();
+  if (!name) {
+    setTeamNotice('Digite um nome para a equipe.');
+    document.getElementById('teamName').focus();
+    return;
+  }
+  if (gameState.playerSlots.filter(Boolean).length !== 5) {
+    setTeamNotice('Posicione os cinco personagens antes de salvar.');
+    return;
+  }
+  const duplicateName = savedTeams.some(team => team.id !== gameState.editingTeamId
+    && team.name.toLocaleLowerCase('pt-BR') === name.toLocaleLowerCase('pt-BR'));
+  if (duplicateName) {
+    setTeamNotice('Já existe uma equipe com esse nome.');
+    document.getElementById('teamName').focus();
+    return;
+  }
+  if (gameState.teamMode === 'create' && savedTeams.length >= 5) {
+    setTeamNotice('O limite de cinco equipes salvas foi atingido.');
+    return;
+  }
+
+  const team = {
+    id: gameState.editingTeamId || `${Date.now()}-${Math.random().toString(36).slice(2, 8)}`,
+    name,
+    characters: [...gameState.selected],
+    slots: [...gameState.playerSlots]
+  };
+  const updatedTeams = gameState.teamMode === 'edit'
+    ? savedTeams.map(savedTeam => savedTeam.id === team.id ? team : savedTeam)
+    : [...savedTeams, team];
+  if (!persistSavedTeams(updatedTeams)) return;
+  savedTeams = updatedTeams;
+  gameState.selectedTeamId = team.id;
+  renderTeamHub();
+  setTeamNotice(`Equipe "${name}" salva.`);
+  gameState.teamMode = 'quick';
+  gameState.editingTeamId = null;
+  document.getElementById('teamName').value = '';
+  setGameStage('teams');
+}
+
+function startSavedTeam(team) {
+  gameState.teamMode = 'quick';
+  gameState.editingTeamId = null;
+  gameState.selectedTeamId = team.id;
+  gameState.selected = [...team.characters];
+  gameState.playerSlots = [...team.slots];
+  gameState.placementSelection = null;
+  setGameStage('battle');
+  startBattle();
+}
+
+function beginTeamSetup(mode) {
+  gameState.teamMode = mode;
+  gameState.editingTeamId = null;
+  gameState.selected = [];
+  gameState.playerSlots = Array(9).fill(null);
+  gameState.enemyTeam = [];
+  gameState.enemySlots = Array(9).fill(null);
+  gameState.placementSelection = null;
+  document.getElementById('teamName').value = '';
+  renderGameRoster();
+  setGameStage('setup');
+}
+
 function handleGameClick(event) {
   const filter = event.target.closest('[data-game-filter]');
   if (filter && gameRoot.contains(filter)) {
@@ -978,8 +1153,45 @@ function handleGameClick(event) {
   if (!control || !gameRoot.contains(control)) return;
   const action = control.dataset.gameAction;
   const name = control.dataset.name;
+  const team = savedTeams.find(savedTeam => savedTeam.id === control.dataset.teamId);
 
-  if (action === 'toggle-team') {
+  if (action === 'create-team') {
+    if (savedTeams.length < 5) beginTeamSetup('create');
+  } else if (action === 'quick-match') {
+    beginTeamSetup('quick');
+  } else if (action === 'back-to-teams') {
+    gameState.teamMode = 'quick';
+    gameState.editingTeamId = null;
+    renderTeamHub();
+    setGameStage('teams');
+  } else if (action === 'back-to-setup') {
+    setGameStage('setup');
+    renderGameRoster();
+  } else if (action === 'select-team' && team) {
+    gameState.selectedTeamId = gameState.selectedTeamId === team.id ? null : team.id;
+    renderTeamHub();
+  } else if (action === 'start-selected-team') {
+    const selectedTeam = savedTeams.find(savedTeam => savedTeam.id === gameState.selectedTeamId);
+    if (selectedTeam) startSavedTeam(selectedTeam);
+  } else if (action === 'edit-team' && team) {
+    gameState.teamMode = 'edit';
+    gameState.editingTeamId = team.id;
+    gameState.selected = [...team.characters];
+    gameState.playerSlots = [...team.slots];
+    gameState.placementSelection = null;
+    document.getElementById('teamName').value = team.name;
+    setGameStage('placement');
+    renderPlacement();
+  } else if (action === 'delete-team' && team) {
+    if (!window.confirm(`Excluir a equipe "${team.name}"?`)) return;
+    const updatedTeams = savedTeams.filter(savedTeam => savedTeam.id !== team.id);
+    if (!persistSavedTeams(updatedTeams)) return;
+    savedTeams = updatedTeams;
+    if (gameState.selectedTeamId === team.id) gameState.selectedTeamId = null;
+    renderTeamHub();
+  } else if (action === 'save-team') {
+    saveCurrentTeam();
+  } else if (action === 'toggle-team') {
     if (gameState.selected.includes(name)) {
       gameState.selected = gameState.selected.filter(selectedName => selectedName !== name);
     } else if (gameState.selected.length < 5) {
@@ -988,12 +1200,13 @@ function handleGameClick(event) {
     renderGameRoster();
   } else if (action === 'to-placement') {
     if (gameState.selected.length !== 5) return;
-    gameState.enemyTeam = characters.filter(character => !gameState.selected.includes(character.name)).slice(0, gameState.selected.length).map(character => character.name);
-    gameState.enemySlots = Array(9).fill(null);
-    [0, 2, 4, 6, 8].slice(0, gameState.enemyTeam.length).forEach((position, index) => { gameState.enemySlots[position] = gameState.enemyTeam[index]; });
-    gameState.stage = 'placement';
-    document.getElementById('gameSetup').classList.add('hidden');
-    document.getElementById('gamePlacement').classList.remove('hidden');
+    const previousSlots = gameState.playerSlots;
+    gameState.playerSlots = Array(9).fill(null);
+    gameState.selected.forEach(selectedName => {
+      const previousPosition = previousSlots.indexOf(selectedName);
+      if (previousPosition >= 0) gameState.playerSlots[previousPosition] = selectedName;
+    });
+    setGameStage('placement');
     renderPlacement();
   } else if (action === 'pick-placement') {
     gameState.placementSelection = gameState.placementSelection === name ? null : name;
@@ -1024,9 +1237,7 @@ function handleGameClick(event) {
     renderPlacement();
   } else if (action === 'start-battle') {
     if (gameState.playerSlots.filter(Boolean).length !== gameState.selected.length) return;
-    gameState.stage = 'battle';
-    document.getElementById('gamePlacement').classList.add('hidden');
-    document.getElementById('gameBattle').classList.remove('hidden');
+    setGameStage('battle');
     startBattle();
   } else if (action === 'restart-battle') {
     restartBattle();
@@ -1073,6 +1284,7 @@ function handleGameKeydown(event) {
 }
 
 gameRoot.addEventListener('click', handleGameClick);
+document.getElementById('teamName').addEventListener('input', renderPlacement);
 gameRoot.addEventListener('pointerover', handleTargetPreview);
 gameRoot.addEventListener('pointerout', clearTargetPreview);
 document.addEventListener('keydown', handleGameKeydown);
@@ -1080,12 +1292,11 @@ document.addEventListener('keydown', handleGameKeydown);
 document.addEventListener('game:character-damaged', handleCharacterDamaged);
 
 window.initGameView = function initGameView() {
+  renderTeamHub();
   renderGameRoster();
-  document.getElementById('gameSetup').classList.toggle('hidden', gameState.stage !== 'setup');
-  document.getElementById('gamePlacement').classList.toggle('hidden', gameState.stage !== 'placement');
-  document.getElementById('gameBattle').classList.toggle('hidden', gameState.stage !== 'battle');
+  setGameStage(gameState.stage);
   renderPlacement();
-  if (gameState.phase === 'battle') renderBattle();
+  if (gameState.stage === 'battle') renderBattle();
 };
 
 document.getElementById('toPlacement').dataset.gameAction = 'to-placement';
