@@ -1,0 +1,158 @@
+# Documentação da interface
+
+## Visão geral
+
+A interface é uma aplicação estática em HTML, CSS e JavaScript puro.
+
+Arquivos responsáveis:
+
+- `index.html`: estrutura das telas e navegação.
+- `styles.css`: estilos gerais, fichas e referências.
+- `layout.css`: layout principal, cabeçalho e responsividade.
+- `game.css`: preparação, tabuleiros e batalha.
+- `app.js`: navegação, busca, filtros e fichas.
+- `game.js`: controle dos elementos interativos da partida.
+
+## Telas
+
+### Início
+
+Apresenta o título do projeto e um botão para acessar o elenco.
+
+### Personagens
+
+- Grade com 20 personagens.
+- Busca por nome.
+- Filtro por classe: Guerreiro, Mago, Suporte e Tanque.
+- Contador de personagens visíveis.
+- Estado vazio quando nenhum personagem corresponde ao filtro.
+
+Ao selecionar um personagem, abre-se sua ficha detalhada.
+
+### Ficha de personagem
+
+- Retrato e nome.
+- Classe.
+- Dez atributos.
+- Habilidade passiva.
+- Três habilidades normais.
+- Suprema.
+- Buff associado.
+- Ganho de energia e recarga das habilidades.
+- Modo de alvo.
+
+### Efeitos
+
+Exibe os efeitos negativos registrados no catálogo:
+
+- Queimadura
+- Veneno
+- Congelamento
+- Cegueira
+- Prisão
+- Atordoamento
+- Lentidão
+- Sangramento
+- Silêncio
+- Maldição
+- Enraizamento
+- Provocação
+
+Cada cartão apresenta descrição, duração inicial e acúmulo.
+
+### Buffs
+
+Exibe buffs positivos e limites iniciais de balanceamento:
+
+- Buff de atributo: limite sugerido de +30%.
+- Debuff de atributo: limite sugerido de -30%.
+- Velocidade: limite sugerido de +25%.
+- Escudo: até 30% da vida máxima.
+- Invulnerabilidade: até 1 turno.
+- Congelamento e atordoamento: até 1 turno.
+- Buffs iguais não acumulam; reaplicar renova duração.
+- Buffs diferentes podem coexistir dentro dos limites.
+- Purificação remove efeitos negativos.
+- Dissipação remove efeitos positivos inimigos.
+
+## Área de jogo
+
+### Hub de equipes
+
+Permite:
+
+- criar uma equipe nova;
+- editar uma equipe;
+- excluir uma equipe;
+- selecionar uma equipe salva;
+- iniciar uma equipe selecionada;
+- iniciar uma partida avulsa.
+
+São permitidas até cinco equipes no navegador.
+
+### Seleção de personagens
+
+- O jogador seleciona exatamente cinco personagens.
+- Apenas os personagens disponíveis podem ser escolhidos.
+- Ao atingir cinco, a seleção é concluída.
+
+### Posicionamento
+
+- Tabuleiro do jogador com nove posições.
+- Cada posição é numerada de 1 a 9.
+- Layout: três linhas por três colunas.
+- Cada personagem pode ocupar uma vaga única.
+- Personagens podem trocar de posição.
+- É obrigatório posicionar os cinco personagens.
+- Equipes criadas ou editadas possuem nome de até 30 caracteres.
+
+### Batalha
+
+A tela de batalha mostra:
+
+- rodada atual;
+- turno ativo;
+- tabuleiro do jogador;
+- tabuleiro inimigo;
+- vida e energia de cada combatente;
+- personagens que já agiram;
+- seletor de ações;
+- descrição das habilidades;
+- feedback visual de dano e cura;
+- log da batalha;
+- anúncio de nova rodada e fim de partida.
+
+## Estados visuais
+
+- `hidden`: oculta elementos sem removê-los do DOM.
+- Personagem selecionado: borda de destaque e feedback visual.
+- Personagem derrotado: imagem em escala de cinza e opacidade reduzida.
+- Personagem que já agiu: aparência saturada e botão desabilitado.
+- Alvo individual: destaque verde para cura ou vermelho para dano.
+- Linha e coluna: prévia ao passar o cursor.
+- Área: todas as posições ocupadas válidas são identificadas.
+
+## Responsividade
+
+- Grade reduz de cinco para três ou duas colunas em telas menores.
+- Navegação se reorganiza em duas linhas no celular.
+- Tabuleiros mantêm proporções quadradas.
+- Tooltips das habilidades respeitam bordas horizontais da tela.
+- Movimento e animações devem respeitar `prefers-reduced-motion`.
+
+## Acessibilidade
+
+- Navegação com `aria-label`.
+- Menus com `aria-expanded`, `aria-controls` e `role`.
+- Estados ativos usam `aria-pressed`.
+- Barras de vida e energia usam `role=progressbar`.
+- Registro da batalha usa `aria-live`.
+- Anúncios de rodada usam `aria-live`.
+- Botões e estados relevantes possuem rótulos pt-BR.
+- Inputs não devem perder seu estado por navegação.
+
+## Persistência visual
+
+O nome da equipe e os avisos devem escapar HTML.
+
+Falhas de `localStorage` devem ser tratadas com aviso visual sem interromper a partida.

@@ -5,6 +5,16 @@ Página estática feita com HTML, CSS e JavaScript puro.
 ## Como executar
 Extraia o ZIP e abra `index.html` no navegador. Não precisa instalar dependências nem executar servidor.
 
+## Documentação
+
+- [Telas](mcp/tela.md)
+- [Personagens](mcp/personagens.md)
+- [Funcionamento do jogo](mcp/funcionamento_jogo.md)
+- [Combate](mcp/combate.md)
+- [Cálculo de dano](mcp/calculo_dano.md)
+- [Efeitos](mcp/efeitos.md)
+- [Tipos de habilidade](mcp/tipos_habilidade.md)
+
 ## Arquivos
 - `index.html`: estrutura da página.
 - `styles.css`: visual responsivo.
