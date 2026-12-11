@@ -90,7 +90,7 @@ Permite:
 
 São permitidas até cinco equipes no navegador.
 
-As equipes salvas aparecem em um painel lateral. Cada cartão mostra uma miniatura 3x3 dos personagens e suas posições; ao selecionar uma equipe, a prévia ampliada à direita também mostra o tabuleiro salvo. O botão para criar equipe fica no painel; os botões de iniciar partida ficam fixos no canto inferior direito.
+As equipes salvas aparecem em um painel lateral. Cada cartão mostra uma miniatura 3x3 apenas com os retratos, em células quadradas do tamanho da imagem; posições vazias não exibem texto, e rótulos acessíveis identificam cada posição e personagem. A lista de equipes tem rolagem própria, sem rolagem externa na tela. Ao selecionar uma equipe, a prévia ampliada à direita também mostra o tabuleiro salvo. O botão para criar equipe fica no painel; os botões de iniciar partida aparecem abaixo dos painéis, alinhados à direita.
 
 ### Seleção de personagens
 

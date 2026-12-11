@@ -119,10 +119,7 @@ function renderTeamHub() {
       const positions = team.slots.map((name, position) => {
         const character = name ? gameCharacter(name) : null;
         return `<div class="saved-team-mini-slot${character ? ' occupied' : ''}"${character ? ` style="--accent:${roleColors[character.role]}"` : ''} aria-label="Posição ${position + 1}: ${character ? escapeGameText(character.name) : 'vazia'}">
-          <span class="saved-team-mini-position">${position + 1}</span>
-          ${character
-            ? `<img src="${character.portrait}" alt=""><span class="saved-team-mini-name">${escapeGameText(character.name)}</span>`
-            : '<span class="saved-team-mini-vacant">Vaga</span>'}
+          ${character ? `<img src="${character.portrait}" alt="${escapeGameText(character.name)}">` : ''}
         </div>`;
       }).join('');
       return `<article class="saved-team-card${isSelected ? ' selected-team' : ''}">

@@ -23,7 +23,7 @@
 .team-list-heading h3,.team-preview-heading h3{margin:0;font:700 16px 'Cinzel','Playfair Display',serif}
 .team-list-heading>span,.team-list-heading b{color:#a6b1c1;font-size:9px}
 .team-list-heading b{color:#e5cc91}
-.team-hub-actions{position:fixed;right:clamp(16px,calc((100vw - 1610px)/2 + 45px),64px);bottom:54px;z-index:9;display:flex;gap:8px;padding:10px;border:1px solid #34465d;background:rgba(13,23,38,.96);box-shadow:0 10px 30px #0008;backdrop-filter:blur(12px)}
+.team-hub-actions{position:static;z-index:9;display:flex;width:max-content;max-width:100%;flex:0 0 auto;align-self:flex-end;gap:8px;margin-top:12px;padding:10px;border:1px solid #34465d;background:rgba(13,23,38,.96);box-shadow:0 10px 30px #0008;backdrop-filter:blur(12px)}
 .saved-teams{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,320px),1fr));gap:12px}
 .team-list-panel .saved-teams{display:flex;max-height:min(62vh,600px);flex-direction:column;gap:8px;overflow:auto}
 .saved-team-card{min-width:0;padding:9px;border:1px solid #34465d;background:#101a29}
@@ -34,13 +34,10 @@
 .saved-team-heading strong{overflow:hidden;font:700 13px 'Cinzel','Playfair Display',serif;text-overflow:ellipsis;white-space:nowrap}
 .saved-team-heading small{color:#a6b1c1;font-size:8px}
 .saved-team-selection{flex:0 0 auto;color:#c1a76f;font-size:8px}
-.saved-team-mini-board{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px;margin:7px 0}
-.saved-team-mini-slot{position:relative;display:flex;min-width:0;min-height:44px;align-items:center;justify-content:center;gap:4px;overflow:hidden;padding:7px 3px 3px;border:1px dashed #34465d;background:#0d1726}
-.saved-team-mini-slot.occupied{border:1px solid color-mix(in srgb,var(--accent) 50%,#34465d);background:color-mix(in srgb,var(--accent) 10%,#0d1726)}
-.saved-team-mini-slot img{width:24px;height:24px;flex:0 0 24px;object-fit:cover}
-.saved-team-mini-position{position:absolute;top:2px;left:4px;color:#8292a8;font-size:7px;line-height:1}
-.saved-team-mini-name{min-width:0;overflow:hidden;color:#dce4ef;font-size:7px;line-height:1.15;text-overflow:ellipsis}
-.saved-team-mini-vacant{color:#66778f;font-size:7px}
+.saved-team-mini-board{display:grid;grid-template-columns:repeat(3,32px);justify-content:center;gap:4px;margin:7px 0}
+.saved-team-mini-slot{position:relative;display:flex;width:32px;height:32px;min-width:0;min-height:0;align-items:center;justify-content:center;overflow:hidden;padding:0;border:1px dashed #34465d;background:#0d1726}
+.saved-team-mini-slot.occupied{border:0;outline:1px solid color-mix(in srgb,var(--accent) 50%,#34465d);outline-offset:-1px;background:color-mix(in srgb,var(--accent) 10%,#0d1726)}
+.saved-team-mini-slot img{width:100%;height:100%;object-fit:cover}
 .saved-team-actions{display:flex;gap:6px;margin-top:7px}
 .saved-team-actions button{min-height:34px;padding:0 10px;font-size:9px}
 .team-new-button{width:100%;margin-top:12px}
@@ -218,15 +215,15 @@
   .team-list-panel{order:1}
   .team-preview-panel{min-height:0;order:0}
   .team-list-panel .saved-teams{max-height:230px}
-  .team-hub-actions{right:12px;bottom:48px;left:12px;justify-content:stretch;gap:6px;padding:7px}
-  .team-hub-actions button{min-width:0;flex:1;padding:0 8px;font-size:9px}
+  .team-hub-actions{justify-content:flex-end;flex-wrap:nowrap;gap:6px;padding:7px}
+  .team-hub-actions button{min-width:0;flex:0 1 auto;padding:0 8px;font-size:9px}
   .saved-team-actions button{flex:1}
   .team-preview-board{width:min(100%,400px,max(210px,calc(100vh - 540px)));gap:5px;margin:12px auto 6px}
   .team-preview-slot{gap:4px;padding:15px 3px 4px}
   .team-preview-slot img{width:clamp(32px,12vw,56px);height:clamp(32px,12vw,56px)}
   .team-preview-name{font-size:7px}
   .team-preview-hint{font-size:8px}
-  #gameTeams{padding-bottom:76px}
+  #gameTeams{padding-bottom:14px}
   .game-filters{overflow:auto;flex-wrap:nowrap}
   .game-roster{grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}
   .game-roster-card{gap:7px;padding:6px}
@@ -258,11 +255,38 @@
   .ability-name{font-size:5px}
   .ability-tooltip{width:min(245px,calc(100vw - 24px));padding:11px}
 }
+@media(max-width:650px){
+  body:has(#gameView:not(.hidden) #gameTeams:not(.hidden)){overflow:hidden}
+  body:has(#gameView:not(.hidden) #gameTeams:not(.hidden)) main{display:flex;height:calc(100vh - 116px - 54px);flex-direction:column;overflow:hidden;padding-bottom:24px}
+  body:has(#gameView:not(.hidden) #gameTeams:not(.hidden)) #gameView{display:flex;min-height:0;flex:1;flex-direction:column;padding-top:24px}
+  #gameTeams.game-stage{display:flex;min-height:0;flex:1;flex-direction:column;overflow:hidden;padding-bottom:14px}
+  #teamNotice:empty{display:none}
+  #gameTeams .team-hub-layout{min-height:0;flex:1;overflow:hidden;grid-template-rows:minmax(0,.9fr) minmax(0,1fr)}
+  #gameTeams .team-preview-panel{min-height:0;overflow:hidden}
+  #gameTeams .team-list-panel{min-height:0;display:flex;flex-direction:column;overflow:hidden}
+  #gameTeams .team-list-panel .saved-teams{min-height:0;flex:1;max-height:none}
+  #gameTeams .team-list-heading,#gameTeams .team-new-button{flex:0 0 auto}
+  #gameTeams .team-preview-board{width:min(100%,400px,max(76px,calc(100vh - 730px)));margin:8px auto 4px}
+  #gameTeams .team-preview-hint{display:none}
+  .team-preview-empty{gap:6px;padding:12px}
+}
+@media(max-width:650px) and (max-height:760px){
+  #gameTeams .game-stage-title p{display:none}
+}
 @media(max-height:700px){
   #gamePlacement.game-stage{padding:8px}
   #gamePlacement .battle-board{width:min(100%,max(80px,calc(100vh - 460px)))}
 }
 @media(min-width:651px){
+  body:has(#gameView:not(.hidden) #gameTeams:not(.hidden)){overflow:hidden}
+  body:has(#gameView:not(.hidden) #gameTeams:not(.hidden)) main{display:flex;height:calc(100vh - 82px - 54px);flex-direction:column;overflow:hidden;padding-bottom:30px}
+  body:has(#gameView:not(.hidden) #gameTeams:not(.hidden)) #gameView{display:flex;min-height:0;flex:1;flex-direction:column;padding-top:38px}
+  #gameTeams.game-stage{display:flex;min-height:0;flex:1;flex-direction:column;overflow:hidden;padding-bottom:22px}
+  #gameTeams .team-hub-layout{min-height:0;flex:1;overflow:hidden}
+  #gameTeams .team-list-panel{display:flex;min-height:0;flex-direction:column}
+  #gameTeams .team-list-panel .saved-teams{min-height:0;flex:1;max-height:none}
+  #gameTeams .team-preview-panel{min-height:0;overflow:hidden}
+  #gameTeams .team-preview-board{width:min(100%,560px,max(120px,calc(100vh - 600px)))}
   body:has(#gameView:not(.hidden) #gameBattle:not(.hidden)){overflow:hidden}
   body:has(#gameView:not(.hidden) #gameBattle:not(.hidden)) main{display:flex;height:calc(100vh - 82px - 54px);flex-direction:column;overflow:hidden;padding-bottom:0}
   body:has(#gameView:not(.hidden) #gameBattle:not(.hidden)) #gameView{display:flex;min-height:0;flex:1;flex-direction:column;padding-top:10px}
