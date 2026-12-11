@@ -111,30 +111,52 @@ function persistSavedTeams(teams) {
 function renderTeamHub() {
   document.getElementById('savedTeamCount').textContent = `${savedTeams.length} / 5`;
   document.getElementById('createTeam').disabled = savedTeams.length >= 5;
-  document.getElementById('startSelectedTeam').disabled = !savedTeams.some(team => team.id === gameState.selectedTeamId);
+  const selectedTeam = savedTeams.find(team => team.id === gameState.selectedTeamId);
+  document.getElementById('startSelectedTeam').disabled = !selectedTeam;
   document.getElementById('savedTeams').innerHTML = savedTeams.length
     ? savedTeams.map(team => {
-      const members = team.characters.map(name => {
-        const character = gameCharacter(name);
-        const position = team.slots.indexOf(name) + 1;
-        return `<div class="saved-team-member" style="--accent:${roleColors[character.role]}">
-          <img src="${character.portrait}" alt="">
-          <span>${escapeGameText(name)}</span>
-          <small>POS. ${position}</small>
+      const isSelected = team.id === gameState.selectedTeamId;
+      const positions = team.slots.map((name, position) => {
+        const character = name ? gameCharacter(name) : null;
+        return `<div class="saved-team-mini-slot${character ? ' occupied' : ''}"${character ? ` style="--accent:${roleColors[character.role]}"` : ''} aria-label="Posição ${position + 1}: ${character ? escapeGameText(character.name) : 'vazia'}">
+          <span class="saved-team-mini-position">${position + 1}</span>
+          ${character
+            ? `<img src="${character.portrait}" alt=""><span class="saved-team-mini-name">${escapeGameText(character.name)}</span>`
+            : '<span class="saved-team-mini-vacant">Vaga</span>'}
         </div>`;
       }).join('');
-      const isSelected = team.id === gameState.selectedTeamId;
       return `<article class="saved-team-card${isSelected ? ' selected-team' : ''}">
-        <div class="saved-team-heading"><div><small>EQUIPE SALVA</small><h3>${escapeGameText(team.name)}</h3></div><b>5 / 5</b></div>
-        <div class="saved-team-members">${members}</div>
+        <button class="saved-team-select" type="button" data-game-action="select-team" data-team-id="${escapeGameText(team.id)}" aria-pressed="${isSelected}">
+          <span class="saved-team-heading"><strong>${escapeGameText(team.name)}</strong><small>${team.characters.length} personagens</small></span>
+          <span class="saved-team-selection">${isSelected ? 'Selecionado ✓' : 'Ver formação →'}</span>
+        </button>
+        <div class="saved-team-mini-board" role="group" aria-label="Posições da equipe ${escapeGameText(team.name)}">${positions}</div>
         <div class="saved-team-actions">
-          <button class="game-primary" type="button" data-game-action="select-team" data-team-id="${escapeGameText(team.id)}" aria-pressed="${isSelected}">${isSelected ? 'Equipe selecionada ✓' : 'Selecionar equipe'}</button>
           <button class="game-secondary" type="button" data-game-action="edit-team" data-team-id="${escapeGameText(team.id)}">Editar</button>
           <button class="game-secondary danger" type="button" data-game-action="delete-team" data-team-id="${escapeGameText(team.id)}">Excluir</button>
         </div>
       </article>`;
     }).join('')
-    : '<p class="teams-empty">Você ainda não salvou equipes. Crie uma formação ou comece uma partida avulsa.</p>';
+    : '<p class="teams-empty">Nenhum time salvo ainda.</p>';
+
+  const preview = document.getElementById('selectedTeamPreview');
+  if (!selectedTeam) {
+    preview.innerHTML = '<div class="team-preview-empty"><span aria-hidden="true">✦</span><h3>Selecione um time</h3><p>O tabuleiro e as posições dos personagens aparecerão aqui.</p></div>';
+    return;
+  }
+
+  const slots = selectedTeam.slots.map((name, position) => {
+    const character = name ? gameCharacter(name) : null;
+    return `<div class="team-preview-slot${character ? ' occupied' : ''}"${character ? ` style="--accent:${roleColors[character.role]}"` : ''} aria-label="Posição ${position + 1}: ${character ? escapeGameText(character.name) : 'vazia'}">
+      <span class="team-preview-position">${position + 1}</span>
+      ${character
+        ? `<img src="${character.portrait}" alt=""><span class="team-preview-name">${escapeGameText(character.name)}</span>`
+        : '<span class="team-preview-vacant">Vaga</span>'}
+    </div>`;
+  }).join('');
+  preview.innerHTML = `<div class="team-preview-heading"><div><small>FORMAÇÃO SELECIONADA</small><h3>${escapeGameText(selectedTeam.name)}</h3></div><span>3 × 3</span></div>
+    <div class="team-preview-board" role="group" aria-label="Tabuleiro da equipe ${escapeGameText(selectedTeam.name)}">${slots}</div>
+    <p class="team-preview-hint">As posições mostradas são as salvas para este time.</p>`;
 }
 
 function setGameStage(stage) {

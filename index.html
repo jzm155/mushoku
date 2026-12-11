@@ -50,12 +50,20 @@
     </section>
     <section id="gameView" class="view hidden">
       <div id="gameTeams" class="game-stage">
-        <div class="game-stage-title"><div><small>PREPARAÇÃO</small><h2>Suas equipes</h2><p>Escolha uma formação salva, crie uma nova ou comece uma partida avulsa.</p></div><b id="savedTeamCount">0 / 5</b></div>
+        <div class="game-stage-title"><div><small>PREPARAÇÃO</small><h2>Suas equipes</h2><p>Escolha uma formação salva, crie uma nova ou comece uma partida avulsa.</p></div></div>
         <p id="teamNotice" class="team-notice" role="status" aria-live="polite"></p>
-        <div id="savedTeams" class="saved-teams"></div>
+        <div class="team-hub-layout">
+          <aside class="team-list-panel" aria-label="Painel de equipes salvas">
+            <div class="team-list-heading"><h3>Times salvos</h3><span><b id="savedTeamCount">0 / 5</b> equipes</span></div>
+            <div id="savedTeams" class="saved-teams"></div>
+            <button id="createTeam" class="game-primary team-new-button" type="button" data-game-action="create-team">＋ Novo time</button>
+          </aside>
+          <section class="team-preview-panel" aria-label="Prévia da formação selecionada">
+            <div id="selectedTeamPreview" aria-live="polite"></div>
+          </section>
+        </div>
         <div class="team-hub-actions">
           <button id="startSelectedTeam" class="game-primary" type="button" data-game-action="start-selected-team" disabled>Iniciar partida <span>→</span></button>
-          <button id="createTeam" class="game-primary" type="button" data-game-action="create-team">Criar nova equipe <span>＋</span></button>
           <button class="game-secondary" type="button" data-game-action="quick-match">Iniciar partida avulsa</button>
         </div>
       </div>
