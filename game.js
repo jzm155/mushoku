@@ -122,10 +122,10 @@ function renderTeamHub() {
           ${character ? `<img src="${character.portrait}" alt="${escapeGameText(character.name)}">` : ''}
         </div>`;
       }).join('');
-      return `<article class="saved-team-card${isSelected ? ' selected-team' : ''}">
+      return `<article class="saved-team-card${isSelected ? ' selected-team' : ''}" data-team-id="${escapeGameText(team.id)}">
         <button class="saved-team-select" type="button" data-game-action="select-team" data-team-id="${escapeGameText(team.id)}" aria-pressed="${isSelected}">
           <span class="saved-team-heading"><strong>${escapeGameText(team.name)}</strong><small>${team.characters.length} personagens</small></span>
-          <span class="saved-team-selection">${isSelected ? 'Selecionado ✓' : 'Ver formação →'}</span>
+          <span class="saved-team-selection">${isSelected ? 'Selecionado ✓' : 'Selecionar →'}</span>
         </button>
         <div class="saved-team-mini-board" role="group" aria-label="Posições da equipe ${escapeGameText(team.name)}">${positions}</div>
         <div class="saved-team-actions">
@@ -303,16 +303,16 @@ function renderBoard(containerId, teamNames, slots, options) {
 }
 
 function handleCharacterDamaged(event) {
-  const { name, side, amount } = event.detail || {};
-  if (typeof name !== 'string' || !['player', 'enemy'].includes(side) || !Number.isFinite(amount) || amount <= 0) {
+  const { name, side, amount, critical } = event.detail || {};
+  if (typeof name !== 'string' || !['player', 'enemy'].includes(side) || !Number.isFinite(amount) || amount <= 0 || (critical !== undefined && typeof critical !== 'boolean')) {
     console.error('Evento game:character-damaged inválido.', event.detail);
     return;
   }
 
-  showDamageFeedback(name, side, amount);
+  showDamageFeedback(name, side, amount, critical === true);
 }
 
-function showCharacterFeedback(name, side, type, amount) {
+function showCharacterFeedback(name, side, type, amount, critical = false) {
   const boardId = side === 'player' ? 'playerBattleBoard' : 'enemyBattleBoard';
   const board = document.getElementById(boardId);
   const cell = Array.from(board.querySelectorAll('.battle-cell[data-name]'))
@@ -363,7 +363,7 @@ function showCharacterFeedback(name, side, type, amount) {
 
   if (!Number.isFinite(amount) || amount <= 0) return;
   const damageNumber = document.createElement('span');
-  damageNumber.className = 'damage-feedback-number';
+  damageNumber.className = critical ? 'damage-feedback-number critical-hit' : 'damage-feedback-number';
   damageNumber.setAttribute('aria-hidden', 'true');
   damageNumber.textContent = `-${Math.round(amount)}`;
   tile.append(damageNumber);
@@ -372,8 +372,36 @@ function showCharacterFeedback(name, side, type, amount) {
   }, 900);
 }
 
-function showDamageFeedback(name, side, amount) {
-  showCharacterFeedback(name, side, 'damage', amount);
+function showDamageFeedback(name, side, amount, critical = false) {
+  showCharacterFeedback(name, side, 'damage', amount, critical);
+}
+
+function showMissFeedback(name, side) {
+  const boardId = side === 'player' ? 'playerBattleBoard' : 'enemyBattleBoard';
+  const board = document.getElementById(boardId);
+  const cell = Array.from(board.querySelectorAll('.battle-cell[data-name]'))
+    .find(candidate => candidate.dataset.name === name);
+  if (!cell) {
+    console.warn(`Não foi possível encontrar ${name} no tabuleiro ${side}.`);
+    return;
+  }
+
+  const tile = cell.closest('.battle-tile');
+  if (!tile) {
+    console.error(`Não foi possível encontrar a célula de ${name}.`);
+    return;
+  }
+
+  const previousLabel = tile.querySelector('.miss-feedback-label');
+  if (previousLabel) previousLabel.remove();
+  const missLabel = document.createElement('span');
+  missLabel.className = 'miss-feedback-label';
+  missLabel.setAttribute('aria-hidden', 'true');
+  missLabel.textContent = 'FALHOU';
+  tile.append(missLabel);
+  window.setTimeout(() => {
+    if (missLabel.isConnected) missLabel.remove();
+  }, 1000);
 }
 
 function renderPlacement() {
@@ -490,6 +518,7 @@ function applyDamage(attacker, target, actionType, targetSide) {
 
   const evasionChance = calculateEvasionChance(attacker, target);
   if (Math.random() * 100 < evasionChance) {
+    gameState.pendingHitFeedback.push({ name: target.name, side: targetSide, type: 'miss' });
     return { name: target.name, evaded: true, evasionChance };
   }
 
@@ -500,7 +529,7 @@ function applyDamage(attacker, target, actionType, targetSide) {
   const healthBefore = targetCombatant.health;
   const damage = Math.min(healthBefore, Math.max(1, Math.round(damageAfterDefense * criticalMultiplier)));
   targetCombatant.health -= damage;
-  gameState.pendingHitFeedback.push({ name: target.name, side: targetSide, type: 'damage', amount: damage });
+  gameState.pendingHitFeedback.push({ name: target.name, side: targetSide, type: 'damage', amount: damage, critical });
 
   return {
     name: target.name,
@@ -820,9 +849,10 @@ function renderBattle() {
   renderActionPicker();
   renderBattleBoards();
   document.getElementById('battleLog').innerHTML = gameState.log.slice().reverse().map(entry => `<li>${entry}</li>`).join('');
-  gameState.pendingHitFeedback.splice(0).forEach(({ name, side, type = 'damage', amount }) => {
+  gameState.pendingHitFeedback.splice(0).forEach(({ name, side, type = 'damage', amount, critical = false }) => {
     if (type === 'heal') showCharacterFeedback(name, side, 'heal', amount);
-    else showDamageFeedback(name, side, amount);
+    else if (type === 'miss') showMissFeedback(name, side);
+    else showDamageFeedback(name, side, amount, critical);
   });
 }
 
@@ -1169,7 +1199,14 @@ function handleGameClick(event) {
   }
 
   const control = event.target.closest('[data-game-action]');
-  if (!control || !gameRoot.contains(control)) return;
+  if (!control || !gameRoot.contains(control)) {
+    const card = event.target.closest('.saved-team-card');
+    const team = card && savedTeams.find(savedTeam => savedTeam.id === card.dataset.teamId);
+    if (!team) return;
+    gameState.selectedTeamId = team.id;
+    renderTeamHub();
+    return;
+  }
   const action = control.dataset.gameAction;
   const name = control.dataset.name;
   const team = savedTeams.find(savedTeam => savedTeam.id === control.dataset.teamId);
@@ -1307,7 +1344,7 @@ document.getElementById('teamName').addEventListener('input', renderPlacement);
 gameRoot.addEventListener('pointerover', handleTargetPreview);
 gameRoot.addEventListener('pointerout', clearTargetPreview);
 document.addEventListener('keydown', handleGameKeydown);
-// Dispatch game:character-damaged with { name, side: 'player' | 'enemy', amount } when damage is resolved.
+// Dispatch game:character-damaged with { name, side: 'player' | 'enemy', amount, critical? } when damage is resolved.
 document.addEventListener('game:character-damaged', handleCharacterDamaged);
 
 window.initGameView = function initGameView() {

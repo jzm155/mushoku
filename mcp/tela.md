@@ -90,7 +90,7 @@ Permite:
 
 São permitidas até cinco equipes no navegador.
 
-As equipes salvas aparecem em um painel lateral. Cada cartão mostra uma miniatura 3x3 apenas com os retratos, em células quadradas do tamanho da imagem; posições vazias não exibem texto, e rótulos acessíveis identificam cada posição e personagem. A lista de equipes tem rolagem própria, sem rolagem externa na tela. Ao selecionar uma equipe, a prévia ampliada à direita também mostra o tabuleiro salvo. O botão para criar equipe fica no painel; os botões de iniciar partida aparecem abaixo dos painéis, alinhados à direita.
+As equipes salvas aparecem em um painel lateral. Cada cartão mostra uma miniatura 3x3 apenas com os retratos, em células quadradas do tamanho da imagem; posições vazias não exibem texto, e rótulos acessíveis identificam cada posição e personagem. Clicar no cartão ou no botão “Selecionar” seleciona a equipe; os botões “Editar” e “Excluir” mantêm suas ações próprias. A lista de equipes tem rolagem própria, sem rolagem externa na tela. Ao selecionar uma equipe, a prévia ampliada à direita também mostra o tabuleiro salvo. O botão para criar equipe fica no painel; os botões de iniciar partida aparecem abaixo dos painéis, alinhados à direita.
 
 ### Seleção de personagens
 
@@ -130,6 +130,8 @@ A tela de batalha mostra:
 - Personagem selecionado: borda de destaque e feedback visual.
 - Personagem derrotado: imagem em escala de cinza e opacidade reduzida.
 - Personagem que já agiu: aparência saturada e botão desabilitado.
+- Dano crítico: número flutuante em degradê vermelho-alaranjado com brilho reforçado.
+- Ataque esquivado: rótulo flutuante “FALHOU” em tons de pedra, sem animação de dano.
 - Alvo individual: destaque verde para cura ou vermelho para dano.
 - Linha e coluna: prévia ao passar o cursor.
 - Área: todas as posições ocupadas válidas são identificadas.
