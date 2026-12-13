@@ -134,12 +134,13 @@ O turno atual do computador:
 
 - reduz recargas dos personagens vivos;
 - seleciona até três personagens vivos;
-- usa apenas ataque básico;
-- ataca o primeiro personagem vivo encontrado no tabuleiro do jogador;
+- escolhe entre ataques básicos, habilidades disponíveis e supremas carregadas;
+- pode curar aliados e selecionar alvos de acordo com a ação escolhida;
+- aplica efeitos e atualiza energia e recargas;
 - aguarda animações e feedback antes de continuar;
 - encerra o turno e entrega a vez ao jogador.
 
-Habilidades completas do computador ainda não estão implementadas.
+A seleção de ação e alvo usa heurísticas simples, sem estratégia completa.
 
 ## Vitória e derrota
 

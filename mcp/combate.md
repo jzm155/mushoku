@@ -85,12 +85,13 @@ O computador atualmente:
 
 - reduz as recargas da sua equipe;
 - seleciona até três personagens vivos do tabuleiro;
-- usa somente ataques básicos;
-- ataca o primeiro personagem vivo encontrado no tabuleiro do jogador;
+- escolhe entre ataques básicos, habilidades disponíveis e supremas carregadas;
+- pode curar aliados e prioriza alvos feridos, controlados ou provocadores quando aplicável;
+- resolve efeitos, recursos e alvos de acordo com as regras das habilidades;
 - aguarda os feedbacks e animações antes da próxima ação;
 - termina o turno e entrega a vez conforme a alternância da rodada.
 
-Habilidades normais e supremas completas ainda não estão implementadas no turno do computador.
+As escolhas da IA são heurísticas e não representam uma estratégia completa.
 
 ## Fim da batalha
 
@@ -102,4 +103,4 @@ Habilidades normais e supremas completas ainda não estão implementadas no turn
 
 ## Estado implementado
 
-O combate atual implementa dano direto, cura, evasão, crítico, defesa, resistência mágica, energia e recarga. Passivas e efeitos especiais descritos nas fichas estão em implementação parcial ou pendente.
+O combate implementa dano direto, cura, evasão, crítico, defesa, resistência mágica, energia, recarga, passivas e efeitos especiais persistentes descritos nas fichas. Efeitos sem valores explícitos usam parâmetros iniciais de balanceamento; a interpretação das habilidades é baseada em seus nomes e descrições.

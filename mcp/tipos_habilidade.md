@@ -15,13 +15,13 @@ Cada personagem possui:
 - Não concede energia.
 - Não possui recarga.
 - Usa a fórmula básica de 5 + 5% do atributo ofensivo.
-- É o único tipo usado pelo computador na implementação atual.
+- O computador também pode usar habilidades normais e supremas disponíveis.
 
 ## Habilidade passiva
 
 A passiva descreve uma característica contínua ou condicional do personagem. Exemplos incluem maior precisão, cura mais eficaz, resistência elevada e bônus por estado de vida.
 
-As passivas estão exibidas nas fichas, mas nem todas estão implementadas na lógica de batalha.
+As passivas possuem regras de combate associadas em `passiveCombatRules`, em `data.js`. Algumas descrições são representadas por aproximações simples de atributos ou condições.
 
 ## Habilidade normal
 
@@ -139,4 +139,4 @@ Uma habilidade pode mencionar efeitos como:
 - redução de atributo;
 - regeneração.
 
-Esses efeitos estão registrados em `data.js`, mas nem todos possuem resolução completa em `game.js`.
+Esses efeitos são resolvidos em `game.js` usando parâmetros de `combatEffectRules`, em `data.js`. Efeitos sem valores definidos nos kits usam valores iniciais de balanceamento.

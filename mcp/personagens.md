@@ -66,145 +66,195 @@ Cada personagem possui:
 - um buff associado;
 - modos de alvo definidos por habilidade.
 
+### Como ler os kits
+
+- **Alvo**: `single` atinge um personagem específico; `area` atinge todos os vivos; `row` atinge uma linha; `column` atinge uma coluna.
+- **Habilidade normal**: dano base `8 + 10% do atributo ofensivo`. A descrição indica dano físico, mágico ou, quando aceita ambos, metade de cada componente.
+- **Suprema**: dano base `12 + 15% do atributo ofensivo`, exige 100 de energia e zera toda a energia ao ser usada.
+- **Cura normal**: `8 + 10% do Poder Mágico`. **Cura suprema**: `12 + 15% do Poder Mágico`.
+- **Dano final**: evasão do alvo menos precisão do atacante, defesa ou resistência mágica, crítico e limite pela vida atual.
+- **Recarga**: contada em turnos no início do turno da equipe correspondente.
+- **Valor em parênteses**: ganho de energia da habilidade normal / recarga em turnos.
+
 ### Rudeus Greyrat
 
-- Passiva: Olhos Demoníacos.
-- Habilidades: Pedra Explosiva, Prisão de Terra e Canhão de Água.
-- Suprema: Rei da Destruição.
-- Buff associado: Concentração Mágica.
+- Passiva: **Olhos Demoníacos** - antecipa movimentos e aumenta a precisão em 10%.
+- Buff associado: **Concentração Mágica** - Poder Mágico.
+- Habilidade 1 - **Pedra Explosiva**: dano mágico; queimadura por 3 turnos; alvo único; `+20 Energia / 0 turnos`.
+- Habilidade 2 - **Prisão de Terra**: prende o alvo e limita sua movimentação por 2 turnos; alvo único; `+25 Energia / 2 turnos`.
+- Habilidade 3 - **Canhão de Água**: dano mágico e lentidão por 2 turnos; alvo único; `+25 Energia / 3 turnos`.
+- Suprema - **Rei da Destruição**: dano mágico em 1 alvo; `12 + 15% do Dano Mágico`; 100 energia.
 
 ### Roxy Migurdia
 
-- Passiva: Mestra Elemental.
-- Habilidades: Lança de Água, Prisão Congelante e Tempestade de Gelo.
-- Suprema: Domínio Elemental.
-- Buff associado: Canalização Elemental.
+- Passiva: **Mestra Elemental** - recebe 15% de bônus de dano mágico ao alternar elementos.
+- Buff associado: **Canalização Elemental** - Poder Mágico e Precisão.
+- Habilidade 1 - **Lança de Água**: dano mágico direto; alvo único; `+20 Energia / 1 turno`.
+- Habilidade 2 - **Prisão Congelante**: congelamento por 1 turno; alvo único; `+25 Energia / 2 turnos`.
+- Habilidade 3 - **Tempestade de Gelo**: dano mágico em área e lentidão por 2 turnos; `+30 Energia / 4 turnos`.
+- Suprema - **Domínio Elemental**: dano mágico em área; `12 + 15% do Dano Mágico`; 100 energia.
 
 ### Sylphiette
 
-- Passiva: Afinidade Mágica.
-- Habilidades: Cura Avançada, Barreira Mágica e Vento Protetor.
-- Suprema: Proteção Absoluta.
-- Buff associado: Vento Protetor.
+- Passiva: **Afinidade Mágica** - curas são 25% mais eficazes quando a vida está em 50% ou menos.
+- Buff associado: **Vento Protetor** - Velocidade e Evasão.
+- Habilidade 1 - **Cura Avançada**: cura normal em aliado único; `+25 Energia / 2 turnos`.
+- Habilidade 2 - **Barreira Mágica**: escudo em aliado; escudo limitado a 30% da vida máxima do alvo; alvo único; `+20 Energia / 2 turnos`.
+- Habilidade 3 - **Vento Protetor**: aumenta Velocidade e Evasão por 2 turnos; alvo único; `+20 Energia / 1 turno`.
+- Suprema - **Proteção Absoluta**: cura normal em área e escudo para aliados vivos; `12 + 15% do Poder Mágico` na cura; 100 energia.
 
 ### Eris Boreas Greyrat
 
-- Passiva: Instinto de Combate.
-- Habilidades: Corte Rápido, Investida Selvagem e Dança da Espada.
-- Suprema: Deus da Espada.
-- Buff associado: Fúria da Espada.
+- Passiva: **Instinto de Combate** - o dano aumenta em até 25% conforme a vida perdida.
+- Buff associado: **Fúria da Espada** - Força e Poder Crítico.
+- Habilidade 1 - **Corte Rápido**: dois ataques físicos consecutivos; alvo único; `+20 Energia / 0 turnos`.
+- Habilidade 2 - **Investida Selvagem**: dano físico e atordoamento por 1 turno; alvo único; `+25 Energia / 2 turnos`.
+- Habilidade 3 - **Dança da Espada**: 3 ataques físicos e sangramento por 3 turnos; alvo único; `+30 Energia / 3 turnos`.
+- Suprema - **Deus da Espada**: golpe físico único com chance crítica elevada; `12 + 15% do Dano Físico`; 100 energia.
 
 ### Orsted
 
-- Passiva: Poder do Deus-Dragão.
-- Habilidades: Corte Dracônico, Investida do Dragão e Aura do Deus-Dragão.
-- Suprema: Técnica do Deus-Dragão.
-- Buff associado: Aura do Deus-Dragão.
+- Passiva: **Poder do Deus-Dragão** - aumenta Defesa e Resistência Mágica em 10%.
+- Buff associado: **Aura do Deus-Dragão** - Força, Defesa e Resistência Mágica.
+- Habilidade 1 - **Corte Dracônico**: dano físico e sangramento por 3 turnos; alvo único; `+25 Energia / 2 turnos`.
+- Habilidade 2 - **Investida do Dragão**: dano físico em coluna vertical; `+30 Energia / 3 turnos`.
+- Habilidade 3 - **Aura do Deus-Dragão**: aumenta Força, Defesa e Resistência Mágica por 2 turnos; alvo único; `+20 Energia / 2 turnos`.
+- Suprema - **Técnica do Deus-Dragão**: dano físico e mágico dividido igualmente em 1 alvo; `6 + 7,5% do Dano Físico` e `6 + 7,5% do Dano Mágico`; 100 energia.
 
 ### Paul Greyrat
 
-- Passiva: Espadachim Completo.
-- Habilidades: Corte Horizontal, Investida do Vento e Estilo Tríplice.
-- Suprema: Espada do Guerreiro.
-- Buff associado: Postura dos Três Estilos.
+- Passiva: **Espadachim Completo** - aumenta Precisão e Evasão em 8%.
+- Buff associado: **Postura dos Três Estilos** - Precisão e Evasão.
+- Habilidade 1 - **Corte Horizontal**: dano físico em linha horizontal; `+20 Energia / 0 turnos`.
+- Habilidade 2 - **Investida do Vento**: dano físico e atordoamento por 1 turno; alvo único; `+25 Energia / 2 turnos`.
+- Habilidade 3 - **Estilo Tríplice**: 3 ataques físicos e sangramento por 3 turnos; alvo único; `+30 Energia / 3 turnos`.
+- Suprema - **Espada do Guerreiro**: dano físico preciso em 1 alvo; `12 + 15% do Dano Físico`; 100 energia.
 
 ### Zenith Greyrat
 
-- Passiva: Conhecimento Sacerdotal.
-- Habilidades: Cura, Purificação e Benção Divina.
-- Suprema: Milagre da Cura.
-- Buff associado: Benção Divina.
+- Passiva: **Conhecimento Sacerdotal** - curas são 15% mais eficazes.
+- Buff associado: **Benção Divina** - Regeneração e Resistência Mágica.
+- Habilidade 1 - **Cura**: cura normal em aliado único; `+25 Energia / 2 turnos`.
+- Habilidade 2 - **Purificação**: remove efeitos negativos de 1 aliado; alvo único; `+20 Energia / 1 turno`.
+- Habilidade 3 - **Benção Divina**: aumento de Resistência Mágica por 2 turnos; alvo único; `+20 Energia / 2 turnos`.
+- Suprema - **Milagre da Cura**: cura suprema em área; `12 + 15% do Poder Mágico`; 100 energia.
 
 ### Ruijerd Superdia
 
-- Passiva: Percepção Superd.
-- Habilidades: Lança Perfurante, Guarda Protetora e Investida Superd.
-- Suprema: Espírito Guerreiro Superd.
-- Buff associado: Espírito Guerreiro.
+- Passiva: **Percepção Superd** - aumenta a Precisão em 8%.
+- Buff associado: **Espírito Guerreiro** - Força e Defesa.
+- Habilidade 1 - **Lança Perfurante**: dano físico com alta precisão; alvo único; `+20 Energia / 0 turnos`.
+- Habilidade 2 - **Guarda Protetora**: reduz dano recebido por 1 aliado por 2 turnos; alvo único; `+25 Energia / 2 turnos`.
+- Habilidade 3 - **Investida Superd**: dano físico e atordoamento por 1 turno; alvo único; `+25 Energia / 2 turnos`.
+- Suprema - **Espírito Guerreiro Superd**: aumenta dano, Defesa e Resistência Mágica e causa dano físico em 1 alvo; `12 + 15% do Dano Físico`; 100 energia.
 
 ### Nanahoshi Shizuka
 
-- Passiva: Conhecimento Dimensional.
-- Habilidades: Portal Curto, Portal de Retorno e Distorção Espacial.
-- Suprema: Portal Dimensional.
-- Buff associado: Portal de Suporte.
+- Passiva: **Conhecimento Dimensional** - reduz em 1 turno a recarga das habilidades de mobilidade.
+- Buff associado: **Portal de Suporte** - Velocidade e Evasão dos aliados deslocados.
+- Habilidade 1 - **Portal Curto**: teletransporta 1 aliado para uma posição livre; `+20 Energia / 1 turno`.
+- Habilidade 2 - **Portal de Retorno**: retorna 1 aliado à sua posição anterior; `+20 Energia / 2 turnos`.
+- Habilidade 3 - **Distorção Espacial**: desloca 1 inimigo para outra posição; `+30 Energia / 3 turnos`.
+- Suprema - **Portal Dimensional**: desloca aliados em área para posições escolhidas; sem dano direto; 100 energia.
 
 ### Ghislaine Dedoldia
 
-- Passiva: Olho da Espada.
-- Habilidades: Corte Preciso, Passo da Espada e Corte Relâmpago.
-- Suprema: Técnica do Deus da Espada.
-- Buff associado: Instinto Predador.
+- Passiva: **Olho da Espada** - aumenta Precisão e chance de crítico em 8%.
+- Buff associado: **Instinto Predador** - Precisão e Acerto Crítico.
+- Habilidade 1 - **Corte Preciso**: dano físico com alta precisão; alvo único; `+20 Energia / 0 turnos`.
+- Habilidade 2 - **Passo da Espada**: esquiva 1 ataque e contra-ataca com dano físico; alvo único; `+20 Energia / 2 turnos`.
+- Habilidade 3 - **Corte Relâmpago**: dano físico ignorando parte da Defesa; alvo único; `+25 Energia / 3 turnos`.
+- Suprema - **Técnica do Deus da Espada**: golpe físico de alta velocidade em 1 alvo; `12 + 15% do Dano Físico`; 100 energia.
 
 ### Kishirika Kishirisu
 
-- Passiva: Olhos Demoníacos.
-- Habilidades: Olho da Identificação, Olho da Previsão e Olho da Absorção.
-- Suprema: Olhos da Imperatriz Demoníaca.
-- Buff associado: Visão Demoníaca.
+- Passiva: **Olhos Demoníacos** - aumenta o dano contra pontos fracos em 10%.
+- Buff associado: **Visão Demoníaca** - Precisão e Poder Crítico.
+- Habilidade 1 - **Olho da Identificação**: revela atributos e resistências; sem dano direto; alvo único; `+20 Energia / 0 turnos`.
+- Habilidade 2 - **Olho da Previsão**: reduz a Precisão do inimigo por 2 turnos; alvo único; `+20 Energia / 1 turno`.
+- Habilidade 3 - **Olho da Absorção**: aplica efeito e drena energia do inimigo; alvo único; `+25 Energia / 2 turnos`.
+- Suprema - **Olhos da Imperatriz Demoníaca**: ativa os poderes oculares em área; sem fórmula de dano direto; 100 energia.
 
 ### Luke Notos Greyrat
 
-- Passiva: Nobreza Asurana.
-- Habilidades: Corte Elegante, Postura Defensiva e Contra-ataque Nobre.
-- Suprema: Espada da Casa Greyrat.
-- Buff associado: Postura Nobre.
+- Passiva: **Nobreza Asurana** - ganha até 12% de Precisão e Defesa conforme aliados próximos.
+- Buff associado: **Postura Nobre** - Defesa e Precisão.
+- Habilidade 1 - **Corte Elegante**: dano físico rápido; alvo único; `+20 Energia / 0 turnos`.
+- Habilidade 2 - **Postura Defensiva**: aumenta a Defesa por 2 turnos; alvo único; `+20 Energia / 2 turnos`.
+- Habilidade 3 - **Contra-ataque Nobre**: cria efeito de contra-ataque e pode atordoar o atacante; alvo único; `+25 Energia / 3 turnos`.
+- Suprema - **Espada da Casa Greyrat**: sequência física de 3 ataques precisos em 1 alvo; `12 + 15% do Dano Físico` por golpe; 100 energia.
 
 ### Atofe Rábaton
 
-- Passiva: Corpo Imortal.
-- Habilidades: Golpe Brutal, Regeneração Demoníaca e Provocação Demoníaca.
-- Suprema: Rainha Imortal.
-- Buff associado: Corpo Imortal.
+- Passiva: **Corpo Imortal** - regenera 4% da vida máxima por turno.
+- Buff associado: **Corpo Imortal** - Regeneração e Defesa.
+- Habilidade 1 - **Golpe Brutal**: dano físico elevado em 1 alvo; `+20 Energia / 0 turnos`.
+- Habilidade 2 - **Regeneração Demoníaca**: cura normal de si mesma; `+25 Energia / 2 turnos`.
+- Habilidade 3 - **Provocação Demoníaca**: provoca inimigos próximos por 2 turnos; área; `+25 Energia / 2 turnos`.
+- Suprema - **Rainha Imortal**: aumenta Regeneração e Resistência por 2 turnos; alvo próprio; 100 energia.
 
 ### Badigadi
 
-- Passiva: Corpo Imortal.
-- Habilidades: Punho Demoníaco, Corpo Indestrutível e Terremoto Demoníaco.
-- Suprema: Rei Demônio Imortal.
-- Buff associado: Corpo Indestrutível.
+- Passiva: **Corpo Imortal** - não perde atributos ao receber dano.
+- Buff associado: **Corpo Indestrutível** - Defesa e Imunidade a Atordoamento.
+- Habilidade 1 - **Punho Demoníaco**: dano físico elevado; alvo único; `+20 Energia / 0 turnos`.
+- Habilidade 2 - **Corpo Indestrutível**: redução de dano recebido e imunidade a atordoamento por 2 turnos; alvo próprio; `+25 Energia / 2 turnos`.
+- Habilidade 3 - **Terremoto Demoníaco**: dano físico em área e atordoamento por 1 turno; `+30 Energia / 3 turnos`.
+- Suprema - **Rei Demônio Imortal**: eleva Força e Defesa ao máximo por 2 turnos e causa dano físico em 1 alvo; `12 + 15% do Dano Físico`; 100 energia.
 
 ### Laplace
 
-- Passiva: Conhecimento Demoníaco.
-- Habilidades: Lança Demoníaca, Ruptura Mágica e Domínio Demoníaco.
-- Suprema: Cataclismo de Laplace.
-- Buff associado: Amplificação Demoníaca.
+- Passiva: **Conhecimento Demoníaco** - aumenta 15% o dano mágico ao alternar magias.
+- Buff associado: **Amplificação Demoníaca** - Poder Mágico.
+- Habilidade 1 - **Lança Demoníaca**: dano mágico com penetração; alvo único; `+25 Energia / 2 turnos`.
+- Habilidade 2 - **Ruptura Mágica**: dano mágico em área; `+30 Energia / 4 turnos`.
+- Habilidade 3 - **Domínio Demoníaco**: reduz Resistência Mágica dos inimigos em área por 2 turnos; `+25 Energia / 2 turnos`.
+- Suprema - **Cataclismo de Laplace**: dano mágico em área em larga escala; `12 + 15% do Dano Mágico`; 100 energia.
 
 ### Perugius Dola
 
-- Passiva: Senhor dos Familiares.
-- Habilidades: Invocar Familiar, Barreira Espacial e Ataque dos Familiares.
-- Suprema: Legião de Perugius.
-- Buff associado: Benção dos Familiares.
+- Passiva: **Senhor dos Familiares** - ganha 10% de dano físico e mágico enquanto houver familiares ativos.
+- Buff associado: **Benção dos Familiares** - Defesa e Resistência Mágica.
+- Habilidade 1 - **Invocar Familiar**: invoca uma criatura por 2 turnos; sem dano direto; alvo único; `+20 Energia / 2 turnos`.
+- Habilidade 2 - **Barreira Espacial**: escudo em área para aliados; alvo área; `+25 Energia / 2 turnos`.
+- Habilidade 3 - **Ataque dos Familiares**: dano físico dos familiares em 1 alvo; `+25 Energia / 2 turnos`.
+- Suprema - **Legião de Perugius**: invoca familiares fortes e causa dano em área; `12 + 15% do Dano Mágico`; 100 energia.
 
 ### Aisha Greyrat
 
-- Passiva: Gênio Estratégico.
-- Habilidades: Ordem Tática, Preparação Estratégica e Armadilha Preparada.
-- Suprema: Estratégia Perfeita.
-- Buff associado: Comando Estratégico.
+- Passiva: **Gênio Estratégico** - concede 3% de bônus por combinação favorável da equipe.
+- Buff associado: **Comando Estratégico** - Força, Poder Mágico e Precisão dos aliados.
+- Habilidade 1 - **Ordem Tática**: aumenta o dano físico e mágico de 1 aliado por 2 turnos; alvo único; `+20 Energia / 1 turno`.
+- Habilidade 2 - **Preparação Estratégica**: reduz em até 2 turnos a recarga de uma habilidade; alvo único; `+25 Energia / 2 turnos`.
+- Habilidade 3 - **Armadilha Preparada**: prisão em área por 2 turnos; `+25 Energia / 2 turnos`.
+- Suprema - **Estratégia Perfeita**: aumento de ataque, Defesa e Velocidade da equipe por 2 turnos; sem dano direto; área; 100 energia.
 
 ### Norn Greyrat
 
-- Passiva: Determinação.
-- Habilidades: Encorajamento, Apoio Moral e Formação Defensiva.
-- Suprema: União Familiar.
-- Buff associado: Inspiração Familiar.
+- Passiva: **Determinação** - aumenta a Resistência Mágica em 15% quando um aliado está com 50% ou menos de vida.
+- Buff associado: **Inspiração Familiar** - Defesa e Regeneração.
+- Habilidade 1 - **Encorajamento**: aumenta a Defesa de 1 aliado por 2 turnos; alvo único; `+20 Energia / 1 turno`.
+- Habilidade 2 - **Apoio Moral**: cura normal em aliado único; `+20 Energia / 1 turno`.
+- Habilidade 3 - **Formação Defensiva**: redução de dano recebido pela equipe por 2 turnos; área; `+25 Energia / 2 turnos`.
+- Suprema - **União Familiar**: concede Resistência Mágica e Regeneração a todos os aliados por 2 turnos; área; 100 energia.
 
 ### Linia Dedoldia
 
-- Passiva: Instinto Felino.
-- Habilidades: Garras Selvagens, Salto Predador e Fúria Bestial.
-- Suprema: Caçada da Tribo.
-- Buff associado: Instinto Felino.
+- Passiva: **Instinto Felino** - aumenta Velocidade e Evasão em 10%.
+- Buff associado: **Instinto Felino** - Velocidade e Evasão.
+- Habilidade 1 - **Garras Selvagens**: 3 ataques físicos consecutivos em 1 alvo; `+20 Energia / 0 turnos`.
+- Habilidade 2 - **Salto Predador**: dano físico e atordoamento por 1 turno; alvo único; `+25 Energia / 2 turnos`.
+- Habilidade 3 - **Fúria Bestial**: aumenta dano físico e Velocidade por 2 turnos; alvo próprio; `+25 Energia / 2 turnos`.
+- Suprema - **Caçada da Tribo**: 3 ataques físicos contra 1 inimigo marcado; `12 + 15% do Dano Físico` por golpe; 100 energia.
 
 ### Pursena Adoldia
 
-- Passiva: Faro Bestial.
-- Habilidades: Mordida Selvagem, Rugido Bestial e Investida Predadora.
-- Suprema: Rei da Alcateia.
-- Buff associado: Fúria Bestial.
+- Passiva: **Faro Bestial** - causa 15% a mais de dano em inimigos com 50% ou menos de vida.
+- Buff associado: **Fúria Bestial** - Força e Acerto Crítico.
+- Habilidade 1 - **Mordida Selvagem**: dano físico e sangramento por 3 turnos; alvo único; `+25 Energia / 2 turnos`.
+- Habilidade 2 - **Rugido Bestial**: reduz dano causado por inimigos em área por 2 turnos; `+20 Energia / 1 turno`.
+- Habilidade 3 - **Investida Predadora**: dano físico e atordoamento por 1 turno; alvo único; `+25 Energia / 2 turnos`.
+- Suprema - **Rei da Alcateia**: aumenta dano físico e o bônus contra inimigos feridos em área; `12 + 15% do Dano Físico`; 100 energia.
 
 ## Estrutura de dados
 

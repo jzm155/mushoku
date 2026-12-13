@@ -22,7 +22,7 @@ O código atual implementa diretamente:
 - recarga;
 - formatos de alvo.
 
-Efeitos especiais descritos nos kits ainda não são todos aplicados em combate.
+Efeitos especiais e passivas possuem regras de combate em `data.js` e resolução em `game.js`. A aplicação é baseada nos nomes e nas descrições dos kits; efeitos sem parâmetros explícitos usam valores iniciais de balanceamento.
 
 ## Tipos de alvo
 
@@ -119,16 +119,13 @@ A cura é limitada à vida máxima menos a vida atual.
 | Veneno | 4 turnos | até 5 |
 | Congelamento | 1 turno | não |
 | Cegueira | 2 turnos | não |
-| Prisão | 2 turnos | não |
 | Atordoamento | 1 turno | não |
-| Lentidão | 2 turnos | não |
 | Sangramento | 3 turnos | até 3 |
 | Silêncio | 2 turnos | não |
 | Maldição | 3 turnos | até 2 |
-| Enraizamento | a definir | não definido |
-| Provocação | a definir | não definido |
+| Provocação | 2 turnos | não |
 
-Estes efeitos estão registrados na interface, mas não possuem todos a lógica completa implementada.
+Os efeitos são aplicados de acordo com as descrições das habilidades. Queimadura, veneno e sangramento causam dano contínuo; congelamento e atordoamento impedem uma ação; prisão e enraizamento impedem deslocamento; os demais alteram atributos, ações ou seleção de alvo.
 
 ## Efeitos positivos
 
@@ -151,9 +148,12 @@ Regras propostas:
 
 - Buff igual: reaplica sem acumular valor e renova duração.
 - Buffs diferentes: podem coexistir dentro dos limites.
+- Duração padrão dos buffs: 2 turnos.
+- Bônus e penalidades de atributos: até 30%; velocidade: até 25%.
 - Purificação remove efeitos negativos.
 - Dissipação remove efeitos positivos dos inimigos.
 - Escudos absorvem dano antes da vida.
+- Escudo limitado a 30% da vida máxima.
 - Invulnerabilidade não é permitida acima de 1 turno.
 
 ## Buffs associados
@@ -179,12 +179,13 @@ Regras propostas:
 - Linia: Instinto Felino.
 - Pursena: Fúria Bestial.
 
-## Itens pendentes
+## Estado da implementação
 
-- Passivas funcionando no combate.
-- Aplicação real de queimadura, veneno e sangramento.
-- Controle real de congelamento, prisão e atordoamento.
-- Buffs e debuffs persistentes.
-- Escudos e imunidades.
-- Teletransporte e troca de posição.
-- Habilidades completas do computador.
+Os itens pendentes foram implementados:
+
+- passivas possuem regras de combate para os 20 personagens;
+- efeitos contínuos, controles, buffs, debuffs, escudos, imunidades e purificação/dissipação são aplicados e expiram;
+- habilidades de deslocamento permitem escolher destino, trocar posições ocupadas ou retornar à posição anterior;
+- o computador escolhe ataques, habilidades e supremas, incluindo cura e seleção de alvos.
+
+Os valores de efeitos sem regra numérica explícita são escolhas iniciais de balanceamento. A interpretação dos efeitos usa texto de nomes e descrições; a IA escolhe ações por regras simples, não por estratégia completa.

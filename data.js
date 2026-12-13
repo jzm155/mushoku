@@ -96,3 +96,47 @@ const characters = [
 const statNames=['Vida','Energia','Defesa','Resistência Mágica','Dano Físico','Dano Mágico','Evasão','Precisão','Acerto Crítico','Crítico Power'];
 const statusEffects=[['Queimadura','Causa dano contínuo durante os turnos.','3 turnos','Até 3'],['Veneno','Causa dano contínuo e pode acumular.','4 turnos','Até 5'],['Congelamento','Impede o personagem de agir temporariamente.','1 turno','Não'],['Cegueira','Reduz a precisão.','2 turnos','Não'],['Prisão','Impede a movimentação; algumas habilidades ainda podem ser permitidas.','2 turnos','Não'],['Atordoamento','Impede ações durante o efeito.','1 turno','Não'],['Lentidão','Reduz velocidade e evasão.','2 turnos','Não'],['Sangramento','Causa dano contínuo.','3 turnos','Até 3'],['Silêncio','Impede o uso de habilidades mágicas.','2 turnos','Não'],['Maldição','Reduz atributos e eficácia de cura.','3 turnos','Até 2'],['Enraizamento','Impede deslocamentos e teletransportes.','A definir','Não definido'],['Provocação','Faz o alvo priorizar o personagem que aplicou o efeito.','A definir','Não definido']].map(x=>({name:x[0],desc:x[1],duration:x[2],stacks:x[3]}));
 const buffTypes=[['Força','Aumenta o dano físico.'],['Poder Mágico','Aumenta o dano mágico.'],['Defesa','Reduz o dano físico recebido.'],['Resistência Mágica','Reduz o dano mágico recebido.'],['Velocidade','Aumenta a velocidade de ação e a evasão.'],['Precisão','Aumenta a chance de acertar.'],['Crítico','Aumenta a chance de acerto crítico.'],['Poder Crítico','Aumenta o dano causado por golpes críticos.'],['Regeneração','Recupera vida continuamente.'],['Ganho de Energia','Aumenta a energia recebida ao usar habilidades normais.'],['Escudo','Absorve dano antes que ele reduza a vida.'],['Imunidade','Impede determinados efeitos negativos.'],['Invulnerabilidade','Impede que o personagem receba dano temporariamente.'],['Fúria','Aumenta o dano, mas reduz a defesa.']].map(x=>({name:x[0],desc:x[1]}));
+const combatEffectRules = {
+  burn: { duration: 3, maxStacks: 3 },
+  poison: { duration: 4, maxStacks: 5 },
+  bleed: { duration: 3, maxStacks: 3 },
+  freeze: { duration: 1, maxStacks: 1 },
+  stun: { duration: 1, maxStacks: 1 },
+  prison: { duration: 2, maxStacks: 1 },
+  blindness: { duration: 2, maxStacks: 1 },
+  slow: { duration: 2, maxStacks: 1 },
+  silence: { duration: 2, maxStacks: 1 },
+  curse: { duration: 3, maxStacks: 2 },
+  root: { duration: 2, maxStacks: 1 },
+  taunt: { duration: 2, maxStacks: 1 },
+  buffDuration: 2,
+  buffPercent: 10,
+  debuffPercent: 10,
+  attributeCap: 30,
+  speedCap: 25,
+  shieldCapPercent: 30,
+  damageOverTimePercent: 4,
+  regenerationPercent: 4
+};
+const passiveCombatRules = {
+  'Rudeus Greyrat': { type: 'precision', amount: 10 },
+  'Roxy Migurdia': { type: 'alternate-magic', amount: 15 },
+  'Sylphiette': { type: 'low-health-healing', threshold: 0.5, amount: 25 },
+  'Eris Boreas Greyrat': { type: 'lost-health-damage', amount: 25 },
+  'Orsted': { type: 'resistance', amount: 10 },
+  'Paul Greyrat': { type: 'precision-evasion', amount: 8 },
+  'Zenith Greyrat': { type: 'healing', amount: 15 },
+  'Ruijerd Superdia': { type: 'precision', amount: 8 },
+  'Nanahoshi Shizuka': { type: 'mobility-cooldown' },
+  'Ghislaine Dedoldia': { type: 'precision-critical', amount: 8 },
+  'Kishirika Kishirisu': { type: 'weak-point', amount: 10 },
+  'Luke Notos Greyrat': { type: 'adjacent-allies', amount: 4, cap: 12 },
+  'Atofe Rábaton': { type: 'regeneration', amount: 4 },
+  'Badigadi': { type: 'attribute-immunity' },
+  'Laplace': { type: 'alternate-magic', amount: 15 },
+  'Perugius Dola': { type: 'familiar-bonus', amount: 10 },
+  'Aisha Greyrat': { type: 'team-composition', amount: 3 },
+  'Norn Greyrat': { type: 'low-ally-resistance', threshold: 0.5, amount: 15 },
+  'Linia Dedoldia': { type: 'evasion-speed', amount: 10 },
+  'Pursena Adoldia': { type: 'wounded-target', threshold: 0.5, amount: 15 }
+};

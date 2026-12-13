@@ -93,28 +93,6 @@ Os tipos positivos registrados são:
 
 ## Estado de implementação
 
-Os efeitos negativos e positivos estão registrados na interface e podem aparecer nas descrições das habilidades. O combate atual ainda não aplica todos eles de forma completa.
+O combate aplica dano, cura, evasão, crítico, energia, recargas, passivas, efeitos contínuos e controles, buffs e debuffs com duração, escudos, imunidades, invulnerabilidade, purificação, dissipação e deslocamento. O computador pode usar ataques, habilidades, supremas e cura.
 
-Implementação direta atual:
-
-- dano básico;
-- dano de habilidades;
-- dano de supremas;
-- cura;
-- evasão;
-- crítico;
-- energia;
-- recarga;
-- formatos de alvo.
-
-Implementação pendente ou parcial:
-
-- execução das passivas;
-- aplicação contínua de queimadura, veneno e sangramento;
-- congelamento, prisão e atordoamento;
-- redução de atributos e precisão;
-- duração e acúmulo persistentes;
-- escudos, imunidades e invulnerabilidade;
-- purificação e dissipação;
-- teletransporte e troca de posição;
-- habilidades completas do computador.
+As regras dos efeitos estão em `combatEffectRules` e `passiveCombatRules`, em `data.js`. Valores não especificados nos kits usam parâmetros iniciais de balanceamento. A aplicação de efeitos interpreta os nomes e as descrições das habilidades, e a seleção de ações do computador usa heurísticas simples.

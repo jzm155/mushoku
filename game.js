@@ -17,8 +17,10 @@ const gameState = {
   currentAction: 'basic',
   targetMode: 'single',
   selectedTarget: null,
+  pendingMovement: null,
   computerActor: null,
   computerTarget: null,
+  computerAction: null,
   computerActionStep: null,
   computerTurnToken: 0,
   roundIntroToken: 0,
@@ -186,12 +188,186 @@ function getCombatantState(name, side) {
   return gameState.combatants[side][name];
 }
 
-function createCombatantState(name) {
+function createCombatantState(name, position) {
   return {
     health: gameCharacter(name).stats[0],
     energy: 0,
-    cooldowns: [0, 0, 0]
+    cooldowns: [0, 0, 0],
+    statuses: [],
+    buffs: [],
+    immunities: [],
+    shield: 0,
+    shieldDuration: 0,
+    shieldAppliedRound: 0,
+    shieldAppliedBySide: null,
+    position,
+    previousPosition: null,
+    passiveState: { actionCount: 0, familiarTurns: 0 }
   };
+}
+
+function getCombatantEffect(combatant, name) {
+  return combatant && combatant.statuses.find(effect => effect.name === name);
+}
+
+function hasCombatantEffect(combatant, name) {
+  return Boolean(getCombatantEffect(combatant, name));
+}
+
+function addCombatStatus(target, name, sourceName) {
+  const rule = {
+    'Queimadura': combatEffectRules.burn,
+    'Veneno': combatEffectRules.poison,
+    'Sangramento': combatEffectRules.bleed,
+    'Congelamento': combatEffectRules.freeze,
+    'Atordoamento': combatEffectRules.stun,
+    'Prisão': combatEffectRules.prison,
+    'Cegueira': combatEffectRules.blindness,
+    'Lentidão': combatEffectRules.slow,
+    'Silêncio': combatEffectRules.silence,
+    'Maldição': combatEffectRules.curse,
+    'Enraizamento': combatEffectRules.root,
+    'Provocação': combatEffectRules.taunt
+  }[name];
+  if (!rule) return false;
+  const combatant = getCombatantState(target.name, target.side);
+  const passive = passiveCombatRules[target.name];
+  if (combatant.immunities.some(immunity => immunity.name === name || immunity.name === '*')
+    || (passive?.type === 'attribute-immunity' && ['Cegueira', 'Lentidão', 'Maldição'].includes(name))) return false;
+  const current = getCombatantEffect(combatant, name);
+  if (current) {
+    current.duration = rule.duration;
+    current.stacks = Math.min(rule.maxStacks, current.stacks + (rule.maxStacks > 1 ? 1 : 0));
+    current.sourceName = sourceName;
+    current.appliedRound = gameState.round;
+    current.appliedBySide = getCombatantSide(sourceName);
+  } else {
+    combatant.statuses.push({
+      name,
+      duration: rule.duration,
+      stacks: 1,
+      sourceName,
+      appliedRound: gameState.round,
+      appliedBySide: getCombatantSide(sourceName)
+    });
+  }
+  return true;
+}
+
+function addCombatBuff(target, name, attribute, percent, debuff = false, sourceSide = 'player') {
+  const combatant = getCombatantState(target.name, target.side);
+  const kind = debuff ? 'debuff' : 'buff';
+  const cap = attribute === 6 ? combatEffectRules.speedCap : combatEffectRules.attributeCap;
+  const existing = combatant.buffs.find(buff => buff.name === name);
+  const total = combatant.buffs
+    .filter(buff => buff.attribute === attribute && buff.kind === kind && buff !== existing)
+    .reduce((sum, buff) => sum + Math.abs(buff.percent), 0);
+  const appliedPercent = Math.min(percent, Math.max(0, cap - total));
+  if (existing) {
+    existing.attribute = attribute;
+    existing.percent = debuff ? -appliedPercent : appliedPercent;
+    existing.duration = combatEffectRules.buffDuration;
+    existing.kind = kind;
+    existing.cap = cap;
+    existing.appliedRound = gameState.round;
+    existing.appliedBySide = sourceSide;
+  } else if (appliedPercent > 0) {
+    combatant.buffs.push({
+      name,
+      attribute,
+      percent: debuff ? -appliedPercent : appliedPercent,
+      duration: combatEffectRules.buffDuration,
+      cap,
+      kind,
+      appliedRound: gameState.round,
+      appliedBySide: sourceSide
+    });
+  }
+}
+
+function getCombatantSide(name) {
+  return gameState.combatants.player[name] ? 'player' : 'computer';
+}
+
+function getEffectiveStats(character, side) {
+  const combatant = getCombatantState(character.name, side);
+  const stats = [...character.stats];
+  if (!combatant) return stats;
+
+  const groupedBuffs = new Map();
+  combatant.buffs.forEach(buff => {
+    const key = `${buff.attribute}:${buff.kind}`;
+    groupedBuffs.set(key, (groupedBuffs.get(key) || 0) + buff.percent);
+  });
+  groupedBuffs.forEach((percent, key) => {
+    const attribute = Number(key.split(':')[0]);
+    stats[attribute] = Math.round(stats[attribute] * (1 + percent / 100));
+  });
+
+  const blindness = getCombatantEffect(combatant, 'Cegueira');
+  if (blindness) stats[7] = Math.max(0, Math.round(stats[7] * 0.75));
+  const slow = getCombatantEffect(combatant, 'Lentidão');
+  if (slow) stats[6] = Math.max(0, Math.round(stats[6] * 0.75));
+  const curse = getCombatantEffect(combatant, 'Maldição');
+  if (curse) [2, 3, 4, 5, 6, 7].forEach(index => {
+    stats[index] = Math.max(0, Math.round(stats[index] * (1 - 0.1 * curse.stacks)));
+  });
+
+  const passive = passiveCombatRules[character.name];
+  if (!passive) return stats;
+  const increase = index => { stats[index] = Math.round(stats[index] * (1 + passive.amount / 100)); };
+  if (passive.type === 'precision') increase(7);
+  if (passive.type === 'resistance') { increase(2); increase(3); }
+  if (passive.type === 'precision-evasion') { increase(7); increase(6); }
+  if (passive.type === 'precision-critical') { increase(7); increase(8); }
+  if (passive.type === 'evasion-speed') increase(6);
+  if (passive.type === 'low-ally-resistance') {
+    const slots = side === 'player' ? gameState.playerSlots : gameState.enemySlots;
+    const combatantSide = side;
+    if (slots.some(name => name && name !== character.name
+      && getCombatantState(name, combatantSide).health <= gameCharacter(name).stats[0] * passive.threshold)) {
+      increase(2);
+      increase(3);
+    }
+  }
+  if (passive.type === 'adjacent-allies') {
+    const slots = side === 'player' ? gameState.playerSlots : gameState.enemySlots;
+    const position = combatant.position;
+    const adjacentCount = slots.filter((name, index) => {
+      if (!name || name === character.name || !isCombatantAlive(name, side)) return false;
+      return Math.abs(Math.floor(index / 3) - Math.floor(position / 3))
+        + Math.abs(index % 3 - position % 3) === 1;
+    }).length;
+    const bonus = Math.min(passive.cap, adjacentCount * passive.amount) / 100;
+    stats[2] = Math.round(stats[2] * (1 + bonus));
+    stats[7] = Math.round(stats[7] * (1 + bonus));
+  }
+  if (passive.type === 'team-composition') {
+    const slots = side === 'player' ? gameState.playerSlots : gameState.enemySlots;
+    const roles = new Set(slots.filter(Boolean).map(name => gameCharacter(name).role));
+    const bonus = Math.min(12, Math.max(0, roles.size - 1) * passive.amount) / 100;
+    stats[4] = Math.round(stats[4] * (1 + bonus));
+    stats[5] = Math.round(stats[5] * (1 + bonus));
+  }
+  if (passive.type === 'lost-health-damage') {
+    const missingHealth = 1 - combatant.health / character.stats[0];
+    stats[4] = Math.round(stats[4] * (1 + Math.min(passive.amount, missingHealth * passive.amount) / 100));
+  }
+  if (passive.type === 'alternate-magic' && combatant.passiveState.actionCount % 2 === 1) increase(5);
+  if (passive.type === 'familiar-bonus' && combatant.passiveState.familiarTurns > 0) {
+    increase(4);
+    increase(5);
+  }
+  if (passive.type === 'wounded-target') {
+    const opposingSide = side === 'player' ? 'computer' : 'player';
+    const opposingSlots = side === 'player' ? gameState.enemySlots : gameState.playerSlots;
+    if (opposingSlots.some(name => name && getCombatantState(name, opposingSide).health
+      <= gameCharacter(name).stats[0] * passive.threshold)) {
+      stats[4] = Math.round(stats[4] * (1 + passive.amount / 100));
+      stats[5] = Math.round(stats[5] * (1 + passive.amount / 100));
+    }
+  }
+  return stats;
 }
 
 function isCombatantAlive(name, side) {
@@ -205,8 +381,17 @@ function hasLivingCombatants(side) {
   return slots.some(name => name && isCombatantAlive(name, combatantSide));
 }
 
-function isActionAvailable(actor, actionType) {
-  const combatant = getCombatantState(actor.name, 'player');
+function isActionAvailable(actor, actionType, side = 'player') {
+  const combatant = getCombatantState(actor.name, side);
+  if (!combatant || hasCombatantEffect(combatant, 'Atordoamento') || hasCombatantEffect(combatant, 'Congelamento')) return false;
+  const ability = getActionAbility(actor, actionType);
+  const description = `${ability.name} ${ability.description || ability.desc || ''}`;
+  if (actionType.startsWith('skill-') && hasCombatantEffect(combatant, 'Silêncio')
+    && /m[aá]gic|magia|elemental|feiti[cç]/i.test(description)) return false;
+  if (actionType.startsWith('skill-') && hasCombatantEffect(combatant, 'Enraizamento')
+    && /teletransport|portal|desloca/i.test(description)) return false;
+  if (actionType.startsWith('skill-') && hasCombatantEffect(combatant, 'Prisão')
+    && /teletransport|portal|desloca/i.test(description)) return false;
   if (actionType === 'ultimate') return combatant.energy >= MAX_ENERGY;
   if (!actionType.startsWith('skill-')) return true;
   const skillIndex = Number(actionType.slice(-1));
@@ -290,16 +475,28 @@ function renderBoard(containerId, teamNames, slots, options) {
     const characterName = name ? `data-name="${escapeGameText(name)}"` : '';
     const positionData = `data-position="${position}"`;
     const resources = combatant
-      ? `${renderResourceBar('Vida', combatant.health, character.stats[0], 'health-resource')}${renderResourceBar('Energia', combatant.energy, MAX_ENERGY, 'energy-resource')}`
+      ? `${renderResourceBar('Vida', combatant.health, character.stats[0], 'health-resource')}${renderResourceBar('Energia', combatant.energy, MAX_ENERGY, 'energy-resource')}${combatant.shield > 0 ? renderResourceBar('Escudo', combatant.shield, Math.floor(character.stats[0] * combatEffectRules.shieldCapPercent / 100), 'shield-resource') : ''}`
+      : '';
+    const activeEffects = combatant
+      ? [
+        ...combatant.statuses.map(effect => effect.name),
+        ...combatant.buffs.map(buff => buff.name.split(':')[0]),
+        ...(combatant.shield > 0 ? ['Escudo'] : [])
+      ]
+      : [];
+    const effectMarkup = activeEffects.length
+      ? `<span class="battle-cell-effect-badges" aria-hidden="true">${activeEffects.slice(0, 3).map(effect => `<span title="${escapeGameText(effect)}">${escapeGameText(effect.slice(0, 1))}</span>`).join('')}</span>`
       : '';
     const content = character
-      ? `<img src="${character.portrait}" alt=""><span class="battle-cell-position">${position + 1}</span>`
+      ? `<img src="${character.portrait}" alt=""><span class="battle-cell-position">${position + 1}</span>${effectMarkup}`
       : `<span class="battle-cell-number">${position + 1}</span>`;
     const element = clickable || (options.targetMode && options.targetMode !== 'area' && selectableTarget);
     const resourcePanel = resources ? `<div class="battle-tile-resources">${resources}</div>` : '';
-    return `<div class="${tileClasses}"><button class="${classes}" type="button" ${element ? '' : 'disabled'} ${action} ${boardSide} ${characterName} ${positionData} aria-label="Posição ${position + 1}${character ? `: ${escapeGameText(character.name)}${hasActed ? ', já agiu nesta rodada' : ''}` : ', vazia'}">${content}</button>${resourcePanel}</div>`;
+    const effectLabel = activeEffects.length ? `, efeitos: ${activeEffects.join(', ')}` : '';
+    return `<div class="${tileClasses}"><button class="${classes}" type="button" ${element ? '' : 'disabled'} ${action} ${boardSide} ${characterName} ${positionData} aria-label="Posição ${position + 1}${character ? `: ${escapeGameText(character.name)}${hasActed ? ', já agiu nesta rodada' : ''}${effectLabel}` : ', vazia'}">${content}</button>${resourcePanel}</div>`;
   }).join('');
   container.setAttribute('data-team-size', String(teamNames.length));
+  container.classList.toggle('choosing-destination', options.allowEmptyTarget === true);
 }
 
 function handleCharacterDamaged(event) {
@@ -437,7 +634,7 @@ const abilityDamageRules = {
 function abilityDealsDirectDamage(action) {
   if (action.value === 'basic') return true;
   const description = `${action.name} ${action.description}`;
-  return /caus(?:a|ando|am)?\s+dano|dano em área|devolve dano|(?:executa|realiza|desfere|contra-ataca|ordena).{0,45}(?:ataques?|golpes?|familiares)|sequ[eê]ncia de ataques|ataque extremamente|ataque m[aá]gico|golpe|corte|mordida|investida|proj[eé]til|explos[aã]o|tempestade|destrui[cç][aã]o|atravessa inimigos|contra-ataca/i.test(description);
+  return /caus(?:a|ando|am)?\s+dano|dano em área|(?:executa|realiza|desfere|contra-ataca|ordena).{0,45}(?:ataques?|golpes?|familiares)|sequ[eê]ncia de ataques|ataque extremamente|ataque m[aá]gico|golpe|corte|mordida|investida|proj[eé]til|explos[aã]o|tempestade|destrui[cç][aã]o|atravessa inimigos|contra-ataca/i.test(description);
 }
 
 function getActionAbility(actor, actionType) {
@@ -453,7 +650,8 @@ function isHealingAction(actor, actionType) {
   const ability = getActionAbility(actor, actionType);
   const description = `${ability.name} ${ability.description || ability.desc}`;
   return /\b(?:cura(?:r)?|recupera|restaura)(?=$|[\s.,!?;:])/i.test(description)
-    || /\bregenera(?:r)?\s+(?:a\s+)?(?:própria\s+)?vida\b/i.test(description);
+    || /\bregenera(?:r)?\s+(?:a\s+)?(?:própri[oa]\s+)?vida\b/i.test(description)
+    || /\brecupera\s+(?:a\s+)?própri[oa]\s+vida\b/i.test(description);
 }
 
 function isDamageAction(actor, actionType) {
@@ -469,13 +667,14 @@ function getActionDamageTypes(character, action) {
   const description = `${action.name} ${action.description}`;
   const readsAsMagic = /m[aá]gic|magia/i.test(description);
   const readsAsPhysical = /f[ií]sic/i.test(description);
+  const stats = getEffectiveStats(character, getCombatantSide(character.name));
   return readsAsMagic && readsAsPhysical
     ? ['Físico', 'Mágico']
     : readsAsMagic
       ? ['Mágico']
       : readsAsPhysical
         ? ['Físico']
-        : [character.stats[5] > character.stats[4] ? 'Mágico' : 'Físico'];
+        : [stats[5] > stats[4] ? 'Mágico' : 'Físico'];
 }
 
 function getActionTargetNames(slots, side, targetMode, selectedTarget) {
@@ -490,7 +689,9 @@ function getActionTargetNames(slots, side, targetMode, selectedTarget) {
 }
 
 function calculateEvasionChance(attacker, target) {
-  return Math.max(0, Math.min(100, target.stats[6] - attacker.stats[7]));
+  const attackerStats = getEffectiveStats(attacker, getCombatantSide(attacker.name));
+  const targetStats = getEffectiveStats(target, getCombatantSide(target.name));
+  return Math.max(0, Math.min(100, targetStats[6] - attackerStats[7]));
 }
 
 function calculateDamageAfterDefense(attacker, target, actionType) {
@@ -502,19 +703,37 @@ function calculateDamageAfterDefense(attacker, target, actionType) {
   };
   const damageTypes = getActionDamageTypes(attacker, action);
   const rule = abilityDamageRules[actionType === 'basic' ? 'basic' : actionType === 'ultimate' ? 'ultimate' : 'skill'];
+  const attackerStats = getEffectiveStats(attacker, getCombatantSide(attacker.name));
+  const targetStats = getEffectiveStats(target, getCombatantSide(target.name));
+  const attackerPassive = passiveCombatRules[attacker.name];
+  const targetHealth = getCombatantState(target.name, getCombatantSide(target.name)).health;
+  const targetMaxHealth = target.stats[0];
+  const passiveBonus = attackerPassive?.type === 'weak-point'
+    || (attackerPassive?.type === 'wounded-target' && targetHealth <= targetMaxHealth * attackerPassive.threshold)
+      ? attackerPassive.amount
+      : 0;
+  const familiarBonus = attackerPassive?.type === 'familiar-bonus'
+    && getCombatantState(attacker.name, getCombatantSide(attacker.name)).passiveState.familiarTurns > 0
+      ? attackerPassive.amount
+      : 0;
   return damageTypes.reduce((total, type) => {
     const attributeIndex = type === 'Mágico' ? 5 : 4;
     const defenseIndex = type === 'Mágico' ? 3 : 2;
     const baseDamage = rule.base / damageTypes.length;
-    const attributeDamage = attacker.stats[attributeIndex] * rule.attributePercent / 100;
-    const defense = target.stats[defenseIndex];
-    return total + (baseDamage + attributeDamage) * 100 / (100 + defense);
+    const attributeDamage = attackerStats[attributeIndex] * rule.attributePercent / 100;
+    const defense = targetStats[defenseIndex];
+    const passiveMultiplier = 1 + (passiveBonus + familiarBonus) / 100;
+    return total + (baseDamage + attributeDamage) * passiveMultiplier * 100 / (100 + defense);
   }, 0);
 }
 
 function applyDamage(attacker, target, actionType, targetSide) {
-  const targetCombatant = getCombatantState(target.name, targetSide === 'player' ? 'player' : 'computer');
+  const combatantSide = targetSide === 'enemy' ? 'computer' : targetSide;
+  const targetCombatant = getCombatantState(target.name, combatantSide);
   if (!targetCombatant || targetCombatant.health <= 0) return null;
+  if (hasCombatantEffect(targetCombatant, 'Invulnerabilidade')) {
+    return { name: target.name, damage: 0, invulnerable: true, health: targetCombatant.health, maxHealth: target.stats[0] };
+  }
 
   const evasionChance = calculateEvasionChance(attacker, target);
   if (Math.random() * 100 < evasionChance) {
@@ -523,17 +742,44 @@ function applyDamage(attacker, target, actionType, targetSide) {
   }
 
   const damageAfterDefense = calculateDamageAfterDefense(attacker, target, actionType);
-  const criticalChance = Math.max(0, Math.min(100, attacker.stats[8]));
+  const attackerStats = getEffectiveStats(attacker, getCombatantSide(attacker.name));
+  const criticalChance = Math.max(0, Math.min(100, attackerStats[8]));
   const critical = Math.random() * 100 < criticalChance;
-  const criticalMultiplier = critical ? 1 + Math.max(0, attacker.stats[9]) / 100 : 1;
+  const criticalMultiplier = critical ? 1 + Math.max(0, attackerStats[9]) / 100 : 1;
   const healthBefore = targetCombatant.health;
-  const damage = Math.min(healthBefore, Math.max(1, Math.round(damageAfterDefense * criticalMultiplier)));
+  const totalDamage = Math.min(healthBefore + targetCombatant.shield, Math.max(1, Math.round(damageAfterDefense * criticalMultiplier)));
+  const shieldDamage = Math.min(targetCombatant.shield, totalDamage);
+  targetCombatant.shield -= shieldDamage;
+  const damage = Math.min(healthBefore, totalDamage - shieldDamage);
   targetCombatant.health -= damage;
-  gameState.pendingHitFeedback.push({ name: target.name, side: targetSide, type: 'damage', amount: damage, critical });
+  if (damage > 0) gameState.pendingHitFeedback.push({ name: target.name, side: targetSide, type: 'damage', amount: damage, critical });
+  let counterReflected = 0;
+  const counter = getCombatantEffect(targetCombatant, 'Contra-ataque');
+  if (counter && totalDamage > 0) {
+    const attackerSide = getCombatantSide(attacker.name);
+    const attackerCombatant = getCombatantState(attacker.name, attackerSide);
+    const reflected = Math.min(attackerCombatant.health, Math.max(1, Math.round(totalDamage * 0.25)));
+    const reflectedShieldDamage = Math.min(attackerCombatant.shield, reflected);
+    attackerCombatant.shield -= reflectedShieldDamage;
+    counterReflected = Math.min(attackerCombatant.health, reflected - reflectedShieldDamage);
+    attackerCombatant.health -= counterReflected;
+    if (counterReflected > 0) {
+      gameState.pendingHitFeedback.push({
+        name: attacker.name,
+        side: attackerSide === 'computer' ? 'enemy' : attackerSide,
+        type: 'damage',
+        amount: counterReflected
+      });
+    }
+    if (Math.random() < 0.5) addCombatStatus({ name: attacker.name, side: attackerSide }, 'Atordoamento', target.name);
+    targetCombatant.statuses = targetCombatant.statuses.filter(effect => effect.name !== 'Contra-ataque');
+  }
 
   return {
     name: target.name,
     damage,
+    shieldDamage,
+    counterReflected,
     critical,
     health: targetCombatant.health,
     maxHealth: target.stats[0]
@@ -543,36 +789,417 @@ function applyDamage(attacker, target, actionType, targetSide) {
 function resolveActionDamage(actor, actionType, targetMode, selectedTarget, targetSide) {
   const slots = targetSide === 'player' ? gameState.playerSlots : gameState.enemySlots;
   const targets = getActionTargetNames(slots, targetSide, targetMode, selectedTarget);
-  return targets
-    .map(name => applyDamage(actor, gameCharacter(name), actionType, targetSide))
-    .filter(Boolean);
+  const ability = getActionAbility(actor, actionType);
+  const description = `${ability.name} ${ability.description || ability.desc || ''}`;
+  const hitCount = /dois ataques|dois golpes/i.test(description) ? 2
+    : /sequ[eê]ncia de ataques|sequ[eê]ncia de golpes|v[aá]rios golpes/i.test(description) ? 3 : 1;
+  return targets.flatMap(name => Array.from({ length: hitCount }, () =>
+    applyDamage(actor, gameCharacter(name), actionType, targetSide)).filter(Boolean));
 }
 
-function applyHealing(healer, target, actionType) {
-  const targetCombatant = getCombatantState(target.name, 'player');
+function applyHealing(healer, target, actionType, targetSide = 'player') {
+  const combatantSide = targetSide === 'enemy' ? 'computer' : targetSide;
+  const targetCombatant = getCombatantState(target.name, combatantSide);
   if (!targetCombatant || targetCombatant.health <= 0) return null;
 
   const rule = abilityDamageRules[actionType === 'ultimate' ? 'ultimate' : 'skill'];
-  const baseHealing = rule.base + healer.stats[5] * rule.attributePercent / 100;
+  const healerStats = getEffectiveStats(healer, getCombatantSide(healer.name));
+  let baseHealing = rule.base + healerStats[5] * rule.attributePercent / 100;
+  const passive = passiveCombatRules[healer.name];
+  if (passive?.type === 'healing') baseHealing *= 1 + passive.amount / 100;
+  if (passive?.type === 'low-health-healing'
+    && getCombatantState(healer.name, getCombatantSide(healer.name)).health <= healer.stats[0] * passive.threshold) {
+    baseHealing *= 1 + passive.amount / 100;
+  }
+  if (hasCombatantEffect(targetCombatant, 'Maldição')) {
+    baseHealing *= 1 - 0.1 * getCombatantEffect(targetCombatant, 'Maldição').stacks;
+  }
   const maxHealth = target.stats[0];
   const healthBefore = targetCombatant.health;
   const healed = Math.max(0, Math.min(maxHealth - healthBefore, Math.max(1, Math.round(baseHealing))));
   targetCombatant.health += healed;
-  if (healed > 0) gameState.pendingHitFeedback.push({ name: target.name, side: 'player', type: 'heal', amount: healed });
+  if (healed > 0) gameState.pendingHitFeedback.push({ name: target.name, side: targetSide, type: 'heal', amount: healed });
 
   return { name: target.name, healed, health: targetCombatant.health, maxHealth };
 }
 
-function resolveActionHealing(healer, actionType, targetMode, selectedTarget) {
-  const targets = getActionTargetNames(gameState.playerSlots, 'player', targetMode, selectedTarget);
+function resolveActionHealing(healer, actionType, targetMode, selectedTarget, targetSide = 'player') {
+  const slots = targetSide === 'enemy' ? gameState.enemySlots : gameState.playerSlots;
+  const targets = getActionTargetNames(slots, targetSide, targetMode, selectedTarget);
   return targets
-    .map(name => applyHealing(healer, gameCharacter(name), actionType))
+    .map(name => applyHealing(healer, gameCharacter(name), actionType, targetSide))
     .filter(Boolean);
 }
 
+function getActionTargetSide(actor, actionType, actorSide = 'player') {
+  const ability = getActionAbility(actor, actionType);
+  const description = `${ability.name} ${ability.description || ability.desc || ''}`;
+  if (/imun(?:idade|e)|contra-ataque/i.test(description)) return actorSide === 'player' ? 'player' : 'enemy';
+  if (isDamageAction(actor, actionType)
+    || /inimig|alvo|prende|congel|atordoa|sangr|queim|cega|venen|lentid|sil[eê]ncio|maldi[cç][aã]o|enraiz|drena|desloca|reduz.{0,30}(?:inim|alvo)/i.test(description)) {
+    return actorSide === 'player' ? 'enemy' : 'player';
+  }
+  return actorSide === 'player' ? 'player' : 'enemy';
+}
+
+function applyActionEffects(actor, actionType, targetName, targetSide, actorSide, destinationPosition) {
+  const ability = getActionAbility(actor, actionType);
+  const description = `${ability.name} ${ability.description || ability.desc || ''}`;
+  const normalized = description.toLocaleLowerCase('pt-BR');
+  const target = gameCharacter(targetName);
+  const combatantSide = targetSide === 'enemy' ? 'computer' : targetSide;
+  const combatant = getCombatantState(targetName, combatantSide);
+  if (!target || !combatant || !isCombatantAlive(targetName, combatantSide)) return [];
+  const applied = [];
+  const immunityClause = description.match(/imun(?:idade|e)\s+(?:a|contra)\s+([^.;]+)/i);
+  const immuneClauseText = immunityClause ? immunityClause[1].toLocaleLowerCase('pt-BR') : '';
+  const statusRules = [
+    ['Queimadura', /queimad/],
+    ['Veneno', /venen/],
+    ['Sangramento', /sangr/],
+    ['Congelamento', /congel/],
+    ['Atordoamento', /atordoa|atordoamento/],
+    ['Prisão', /pris[aã]o|prende|aprision/],
+    ['Cegueira', /cegueir|cega/],
+    ['Lentidão', /lentid/],
+    ['Silêncio', /sil[eê]ncio/],
+    ['Maldição', /maldi[cç][aã]o/],
+    ['Enraizamento', /enraiz/],
+    ['Provocação', /provoca[cç][aã]o|obriga.{0,35}priorizar/]
+  ];
+  statusRules.forEach(([name, pattern]) => {
+    if (pattern.test(normalized) && !immuneClauseText.includes(name.toLocaleLowerCase('pt-BR'))
+      && !(name === 'Atordoamento' && /contra-ataque/i.test(description))
+      && addCombatStatus({ name: targetName, side: combatantSide }, name, actor.name)) {
+      applied.push(name);
+    }
+  });
+
+  if (/purifica|remove efeitos negativos/i.test(description)) {
+    const removable = new Set(['Queimadura', 'Veneno', 'Congelamento', 'Cegueira', 'Prisão', 'Atordoamento', 'Lentidão', 'Sangramento', 'Silêncio', 'Maldição', 'Enraizamento', 'Provocação']);
+    const previousCount = combatant.statuses.length;
+    combatant.statuses = combatant.statuses.filter(effect => !removable.has(effect.name));
+    if (combatant.statuses.length < previousCount) applied.push('Purificação');
+  }
+  if (/dissipa|remove efeitos positivos/i.test(description)) {
+    const hadBuffs = combatant.buffs.length > 0 || combatant.immunities.length > 0 || combatant.shield > 0
+      || combatant.statuses.some(effect => ['Regeneração', 'Invulnerabilidade', 'Ganho de Energia', 'Contra-ataque'].includes(effect.name));
+    combatant.buffs = [];
+    combatant.immunities = [];
+    combatant.shield = 0;
+    combatant.statuses = combatant.statuses.filter(effect =>
+      !['Regeneração', 'Invulnerabilidade', 'Ganho de Energia', 'Contra-ataque'].includes(effect.name));
+    if (hadBuffs) applied.push('Dissipação');
+  }
+
+  const debuff = /reduz|diminui|enfraquece|suprime/i.test(description);
+  const incomingDamageReduction = /reduz.{0,35}dano recebido/i.test(description);
+  const attributePatterns = [
+    [4, /for[cç]a|dano f[ií]sico/],
+    [5, /poder m[aá]gico|dano m[aá]gico/],
+    [2, /defesa/],
+    [3, /resist[eê]ncia m[aá]gica/],
+    [6, /velocidade|evas[aã]o/],
+    [7, /precis[aã]o/],
+    [8, /acerto cr[ií]tico|chance de cr[ií]tico/],
+    [9, /poder cr[ií]tico/]
+  ];
+  if (/\baumenta|\bfortalece|\bconcede|\beleva|\bfortifica|\bmelhora/i.test(description) || debuff) {
+    attributePatterns.forEach(([attribute, pattern]) => {
+      if (!pattern.test(normalized)) return;
+      const buffName = `${ability.name}:${attribute}`;
+      if (debuff && passiveCombatRules[targetName]?.type !== 'attribute-immunity') {
+        addCombatBuff({ name: targetName, side: combatantSide }, buffName, attribute, combatEffectRules.debuffPercent, true, actorSide);
+        applied.push('Redução de atributos');
+      } else if (!debuff) {
+        addCombatBuff({ name: targetName, side: combatantSide }, buffName, attribute, combatEffectRules.buffPercent, false, actorSide);
+        applied.push('Aprimoramento');
+      }
+    });
+    if (/dano|ataque/i.test(normalized) && !incomingDamageReduction
+      && !attributePatterns.some(([, pattern]) => pattern.test(normalized))) {
+      addCombatBuff({ name: targetName, side: combatantSide }, `${ability.name}:ataque-físico`, 4, combatEffectRules.buffPercent, debuff, actorSide);
+      addCombatBuff({ name: targetName, side: combatantSide }, `${ability.name}:ataque-mágico`, 5, combatEffectRules.buffPercent, debuff, actorSide);
+      applied.push(debuff ? 'Redução de atributos' : 'Aprimoramento');
+    }
+  }
+
+  if (incomingDamageReduction && passiveCombatRules[targetName]?.type !== 'attribute-immunity') {
+    addCombatBuff({ name: targetName, side: combatantSide }, `${ability.name}:defesa`, 2, combatEffectRules.buffPercent, false, actorSide);
+    addCombatBuff({ name: targetName, side: combatantSide }, `${ability.name}:resistência`, 3, combatEffectRules.buffPercent, false, actorSide);
+    applied.push('Redução de dano recebido');
+  }
+
+  if (/escudo|barreira|prote[cç][aã]o|reduz.{0,30} dano recebido/i.test(description)) {
+    const cap = Math.floor(target.stats[0] * combatEffectRules.shieldCapPercent / 100);
+    const shieldAmount = Math.min(cap, Math.max(1, Math.round(target.stats[0] * (actionType === 'ultimate' ? 0.3 : 0.2))));
+    combatant.shield = Math.min(cap, Math.max(combatant.shield, shieldAmount));
+    combatant.shieldDuration = combatEffectRules.buffDuration;
+    combatant.shieldAppliedRound = gameState.round;
+    combatant.shieldAppliedBySide = actorSide;
+    applied.push('Escudo');
+  }
+  const immunityMatch = description.match(/imun(?:idade|e) (?:a|contra) ([^.!,;]+)/i);
+  if (immunityMatch) {
+    const effectName = immunityMatch[1].trim().toLocaleLowerCase('pt-BR');
+    const immuneEffect = effectName.includes('atordo') ? 'Atordoamento'
+      : effectName.includes('congel') ? 'Congelamento'
+        : effectName.includes('efeito') ? '*' : null;
+    if (immuneEffect) {
+      const existing = combatant.immunities.find(immunity => immunity.name === immuneEffect);
+      if (existing) {
+        existing.duration = combatEffectRules.buffDuration;
+        existing.appliedRound = gameState.round;
+        existing.appliedBySide = actorSide;
+      } else {
+        combatant.immunities.push({
+          name: immuneEffect,
+          duration: combatEffectRules.buffDuration,
+          appliedRound: gameState.round,
+          appliedBySide: actorSide
+        });
+      }
+      applied.push('Imunidade');
+    }
+  }
+  if (/invulner[aá]vel|invulnerabilidade/i.test(description)) {
+    const existing = combatant.statuses.find(effect => effect.name === 'Invulnerabilidade');
+    if (existing) {
+      existing.duration = 1;
+      existing.appliedRound = gameState.round;
+      existing.appliedBySide = actorSide;
+    } else {
+      combatant.statuses.push({
+        name: 'Invulnerabilidade',
+        duration: 1,
+        stacks: 1,
+        sourceName: actor.name,
+        appliedRound: gameState.round,
+        appliedBySide: actorSide
+      });
+    }
+    applied.push('Invulnerabilidade');
+  }
+  if (/regenera[cç][aã]o|regenera vida/i.test(description)) {
+    const existing = combatant.statuses.find(effect => effect.name === 'Regeneração');
+    if (existing) {
+      existing.duration = combatEffectRules.buffDuration;
+      existing.appliedRound = gameState.round;
+      existing.appliedBySide = actorSide;
+    } else {
+      combatant.statuses.push({
+        name: 'Regeneração',
+        duration: combatEffectRules.buffDuration,
+        stacks: 1,
+        sourceName: actor.name,
+        appliedRound: gameState.round,
+        appliedBySide: actorSide
+      });
+    }
+    applied.push('Regeneração');
+  }
+  if (/ganho de energia|energia recebida/i.test(description)) {
+    const existing = combatant.statuses.find(effect => effect.name === 'Ganho de Energia');
+    if (existing) {
+      existing.duration = combatEffectRules.buffDuration;
+      existing.appliedRound = gameState.round;
+      existing.appliedBySide = actorSide;
+    } else {
+      combatant.statuses.push({
+        name: 'Ganho de Energia',
+        duration: combatEffectRules.buffDuration,
+        stacks: 1,
+        sourceName: actor.name,
+        appliedRound: gameState.round,
+        appliedBySide: actorSide
+      });
+    }
+    applied.push('Ganho de Energia');
+  }
+  if (/f[uú]ria/i.test(`${ability.name} ${description}`) && !debuff) {
+    addCombatBuff({ name: targetName, side: combatantSide }, `${ability.name}:defesa`, 2, combatEffectRules.debuffPercent, true, actorSide);
+    applied.push('Defesa reduzida');
+  }
+  if (/invoca|familiar/i.test(description) && actor.name === 'Perugius Dola') {
+    const actorCombatant = getCombatantState(actor.name, actorSide);
+    actorCombatant.passiveState.familiarTurns = combatEffectRules.buffDuration;
+    applied.push('Familiares invocados');
+  }
+  if (/drena|absorve.{0,20}energia/i.test(description)) {
+    const actorCombatant = getCombatantState(actor.name, actorSide);
+    const drained = Math.min(20, combatant.energy);
+    combatant.energy -= drained;
+    actorCombatant.energy = Math.min(MAX_ENERGY, actorCombatant.energy + drained);
+    if (drained) applied.push(`Energia drenada: ${drained}`);
+  }
+  if (/reduz.{0,25}recarga/i.test(description)) {
+    const actorCombatant = getCombatantState(targetName, combatantSide);
+    actorCombatant.cooldowns = actorCombatant.cooldowns.map(turns => Math.max(0, turns - 1));
+    applied.push('Recarga reduzida');
+  }
+  if (/revela atributos|identifica.{0,20}resist[eê]ncias/i.test(description)) {
+    const stats = getEffectiveStats(target, combatantSide);
+    applied.push(`Atributos revelados: Defesa ${stats[2]}, Resistência Mágica ${stats[3]}`);
+  }
+  if (/teletransport|portal|desloca.{0,20}inim|transporta.{0,20}aliad/i.test(description)) {
+    const moved = actorSide === 'computer' || getActionTargetMode(actor, actionType) === 'area' || Number.isInteger(destinationPosition)
+      ? moveCombatant(targetName, combatantSide, ability.name, destinationPosition)
+      : false;
+    if (moved) applied.push('Deslocamento');
+  }
+  if (/contra-ataque|devolve dano/i.test(description)) {
+    const existing = combatant.statuses.find(effect => effect.name === 'Contra-ataque');
+    if (existing) {
+      existing.duration = 1;
+      existing.appliedRound = gameState.round;
+      existing.appliedBySide = actorSide;
+    }
+    else combatant.statuses.push({
+      name: 'Contra-ataque',
+      duration: 1,
+      stacks: 1,
+      sourceName: actor.name,
+      appliedRound: gameState.round,
+      appliedBySide: actorSide
+    });
+    applied.push('Contra-ataque');
+  }
+  return applied;
+}
+
+function moveCombatant(name, side, abilityName, requestedPosition) {
+  const slots = side === 'player' ? gameState.playerSlots : gameState.enemySlots;
+  const combatant = getCombatantState(name, side);
+  if (!combatant || hasCombatantEffect(combatant, 'Enraizamento') || hasCombatantEffect(combatant, 'Prisão')) return false;
+  const currentPosition = slots.indexOf(name);
+  if (currentPosition < 0) return false;
+  if (/portal de retorno/i.test(abilityName) && !Number.isInteger(combatant.previousPosition)) return false;
+  const emptyPositions = slots.map((slot, index) => slot ? -1 : index).filter(index => index >= 0);
+  let destination = Number.isInteger(requestedPosition) ? requestedPosition
+    : abilityName === 'Portal de Retorno'
+      && Number.isInteger(combatant.previousPosition)
+        ? combatant.previousPosition
+        : emptyPositions[emptyPositions.length - 1];
+  if (!Number.isInteger(destination) || destination < 0 || destination >= slots.length || destination === currentPosition) return false;
+  if (/portal de retorno/i.test(abilityName) && Number.isInteger(combatant.previousPosition)
+    && destination !== combatant.previousPosition) return false;
+  const occupant = slots[destination];
+  const otherCombatant = occupant && getCombatantState(occupant, side);
+  combatant.previousPosition = currentPosition;
+  slots[destination] = name;
+  slots[currentPosition] = occupant || null;
+  combatant.position = destination;
+  if (otherCombatant) {
+    otherCombatant.previousPosition = destination;
+    otherCombatant.position = currentPosition;
+  }
+  return true;
+}
+
+function prepareTeamTurn(side) {
+  advanceCooldowns(side);
+  const slots = side === 'player' ? gameState.playerSlots : gameState.enemySlots;
+  const combatantSide = side === 'enemy' ? 'computer' : side;
+  slots.forEach(name => {
+    if (!name || !isCombatantAlive(name, combatantSide)) return;
+    const character = gameCharacter(name);
+    const combatant = getCombatantState(name, combatantSide);
+    const passive = passiveCombatRules[name];
+    let healing = passive?.type === 'regeneration'
+      ? Math.round(character.stats[0] * passive.amount / 100)
+      : 0;
+    if (hasCombatantEffect(combatant, 'Regeneração')) {
+      healing += Math.round(character.stats[0] * combatEffectRules.regenerationPercent / 100);
+    }
+    if (healing > 0) {
+      const appliedHealing = Math.min(healing, character.stats[0] - combatant.health);
+      combatant.health += appliedHealing;
+      if (appliedHealing > 0) {
+        gameState.pendingHitFeedback.push({ name, side: side === 'computer' ? 'enemy' : side, type: 'heal', amount: appliedHealing });
+        addLog(`${name} regenerou ${appliedHealing} de vida.`);
+      }
+    }
+    ['Queimadura', 'Veneno', 'Sangramento'].forEach(effectName => {
+      const effect = getCombatantEffect(combatant, effectName);
+      if (!effect || combatant.health <= 0) return;
+      const damage = Math.min(combatant.health + combatant.shield,
+        Math.max(1, Math.round(character.stats[0] * combatEffectRules.damageOverTimePercent / 100 * effect.stacks)));
+      const shieldDamage = Math.min(combatant.shield, damage);
+      combatant.shield -= shieldDamage;
+      const healthDamage = Math.min(combatant.health, damage - shieldDamage);
+      combatant.health -= healthDamage;
+      if (healthDamage > 0) {
+        gameState.pendingHitFeedback.push({ name, side: side === 'computer' ? 'enemy' : side, type: 'damage', amount: healthDamage });
+      }
+      addLog(`${name} sofreu ${healthDamage} de dano de ${effectName.toLocaleLowerCase('pt-BR')}${shieldDamage ? ` (${shieldDamage} absorvido pelo escudo)` : ''}${effect.stacks > 1 ? ` (${effect.stacks} acúmulos)` : ''}.`);
+    });
+    if (combatant.passiveState.familiarTurns > 0) combatant.passiveState.familiarTurns -= 1;
+  });
+  if (!hasLivingCombatants(side === 'player' ? 'player' : 'enemy')) {
+    finishBattle(side === 'player' ? 'computer' : 'player');
+    return false;
+  }
+  if (side === 'player') {
+    gameState.playerSlots.forEach(name => {
+      if (!name || !isCombatantAlive(name, 'player')) return;
+      const combatant = getCombatantState(name, 'player');
+      if (hasCombatantEffect(combatant, 'Atordoamento') || hasCombatantEffect(combatant, 'Congelamento')) {
+        gameState.selectedActors.push(name);
+        addLog(`${name} não pode agir devido a ${hasCombatantEffect(combatant, 'Atordoamento') ? 'atordoamento' : 'congelamento'}.`);
+      }
+    });
+    const livingPlayerCount = gameState.playerSlots.filter(name => name && isCombatantAlive(name, 'player')).length;
+    if (gameState.selectedActors.length >= Math.min(3, livingPlayerCount)) {
+      window.setTimeout(() => {
+        if (gameState.stage === 'battle' && gameState.activeSide === 'player' && gameState.phase === 'select') endActiveTurn();
+      }, 0);
+    }
+  }
+  return true;
+}
+
+function expireTeamEffects(side) {
+  const combatantSide = side === 'enemy' ? 'computer' : side;
+  Object.entries(gameState.combatants[combatantSide]).forEach(([name, combatant]) => {
+    const shouldExpire = effect => !(effect.appliedRound === gameState.round && effect.appliedBySide === side);
+    combatant.statuses = combatant.statuses.filter(effect => {
+      if (!shouldExpire(effect)) return true;
+      effect.duration -= 1;
+      return effect.duration > 0;
+    });
+    combatant.buffs = combatant.buffs.filter(buff => {
+      if (!shouldExpire(buff)) return true;
+      buff.duration -= 1;
+      return buff.duration > 0;
+    });
+    combatant.immunities = combatant.immunities.filter(immunity => {
+      if (!shouldExpire(immunity)) return true;
+      immunity.duration -= 1;
+      return immunity.duration > 0;
+    });
+    if (combatant.shield > 0 && shouldExpire({
+      appliedRound: combatant.shieldAppliedRound,
+      appliedBySide: combatant.shieldAppliedBySide
+    })) {
+      combatant.shieldDuration -= 1;
+      if (combatant.shieldDuration <= 0) combatant.shield = 0;
+    }
+    if (!isCombatantAlive(name, combatantSide)) {
+      combatant.statuses = [];
+      combatant.buffs = [];
+      combatant.immunities = [];
+      combatant.shield = 0;
+    }
+  });
+}
+
 function formatDamageOutcome(outcome) {
+  const counterLabel = outcome.counterReflected > 0 ? ` Contra-ataque devolveu ${outcome.counterReflected} de dano.` : '';
+  if (outcome.invulnerable) return `${outcome.name} está invulnerável e não recebeu dano.`;
   if (outcome.evaded) return `${outcome.name} desviou (${outcome.evasionChance}% de evasão).`;
-  return `${outcome.name} recebeu ${outcome.damage} de dano${outcome.critical ? ' crítico' : ''} e ficou com ${outcome.health}/${outcome.maxHealth} de vida.`;
+  if (outcome.shieldDamage && !outcome.damage) return `${outcome.name} absorveu ${outcome.shieldDamage} de dano com o escudo.${counterLabel}`;
+  if (outcome.shieldDamage) return `${outcome.name} absorveu ${outcome.shieldDamage} com o escudo e recebeu ${outcome.damage} de dano.${counterLabel}`;
+  return `${outcome.name} recebeu ${outcome.damage} de dano${outcome.critical ? ' crítico' : ''} e ficou com ${outcome.health}/${outcome.maxHealth} de vida.${counterLabel}`;
 }
 
 function formatHealingOutcome(outcome) {
@@ -606,6 +1233,18 @@ function playGameSound(soundType) {
 function isSelfHealingAction(actor, actionType) {
   const ability = getActionAbility(actor, actionType);
   return /\bprópri[oa]\b/i.test(`${ability.name} ${ability.description || ability.desc}`);
+}
+
+function isSelfTargetAction(actor, actionType) {
+  const ability = getActionAbility(actor, actionType);
+  const description = `${ability.name} ${ability.description || ability.desc}`;
+  if (isDamageAction(actor, actionType) || isHealingAction(actor, actionType)) return false;
+  return !/aliad|equipe|time|inimig|alvo/i.test(description);
+}
+
+function isDisplacementAction(actor, actionType) {
+  const ability = getActionAbility(actor, actionType);
+  return /teletransport|portal|desloca.{0,20}inim/i.test(`${ability.name} ${ability.description || ability.desc}`);
 }
 
 function getAbilityEffectType(action, dealsDamage) {
@@ -705,34 +1344,43 @@ function actionButtons(character, selectedAction) {
 function renderBattleBoards() {
   const canChooseActor = gameState.activeSide === 'player' && ['select', 'resolve'].includes(gameState.phase);
   const isChoosingTarget = gameState.activeSide === 'player' && gameState.phase === 'resolve';
+  const isChoosingDestination = isChoosingTarget && Boolean(gameState.pendingMovement);
   const actor = isChoosingTarget ? gameCharacter(gameState.currentActor) : null;
-  const targetSide = actor && isHealingAction(actor, gameState.currentAction) ? 'player' : 'enemy';
-  const targetIntent = actor && (isHealingAction(actor, gameState.currentAction)
-    ? 'heal'
-    : isDamageAction(actor, gameState.currentAction) ? 'damage' : null);
-  const targetNames = actor && isSelfHealingAction(actor, gameState.currentAction) ? [actor.name] : null;
+  const targetSide = actor ? getActionTargetSide(actor, gameState.currentAction) : 'enemy';
+  const targetIntent = actor
+    ? isHealingAction(actor, gameState.currentAction) ? 'heal'
+      : isDamageAction(actor, gameState.currentAction) ? 'damage' : 'support'
+    : null;
+  const targetNames = actor && (isSelfHealingAction(actor, gameState.currentAction)
+    || isSelfTargetAction(actor, gameState.currentAction)) ? [actor.name] : null;
   renderBoard('playerBattleBoard', gameState.selected, gameState.playerSlots, {
-    clickAction: isChoosingTarget && targetSide === 'player'
-      ? 'select-target'
-      : canChooseActor ? 'select-actor' : null,
+    clickAction: isChoosingDestination
+      ? gameState.pendingMovement.side === 'player' ? 'select-destination' : null
+      : isChoosingTarget && targetSide === 'player' ? 'select-target'
+        : canChooseActor ? 'select-actor' : null,
     allowOccupied: true,
     selectedActor: gameState.currentActor,
     computerTarget: gameState.computerTarget,
     actedActors: gameState.selectedActors,
-    targetMode: isChoosingTarget && targetSide === 'player' ? gameState.targetMode : null,
-    selectedTarget: isChoosingTarget && targetSide === 'player' ? gameState.selectedTarget : null,
-    targetIntent: isChoosingTarget && targetSide === 'player' ? targetIntent : null,
-    targetNames: isChoosingTarget && targetSide === 'player' ? targetNames : null,
+    targetMode: isChoosingTarget && !isChoosingDestination && targetSide === 'player' ? gameState.targetMode : null,
+    selectedTarget: isChoosingTarget && !isChoosingDestination && targetSide === 'player' ? gameState.selectedTarget : null,
+    targetIntent: isChoosingTarget && !isChoosingDestination && targetSide === 'player' ? targetIntent : null,
+    targetNames: isChoosingTarget && !isChoosingDestination && targetSide === 'player' ? targetNames : null,
+    allowEmptyTarget: isChoosingDestination && gameState.pendingMovement.side === 'player',
     showResources: true,
     boardSide: 'player'
   });
   renderBoard('enemyBattleBoard', gameState.enemyTeam, gameState.enemySlots, {
-    clickAction: isChoosingTarget && targetSide === 'enemy' ? 'select-target' : null,
+    clickAction: isChoosingDestination
+      ? gameState.pendingMovement.side === 'enemy' ? 'select-destination' : null
+      : isChoosingTarget && targetSide === 'enemy' ? 'select-target' : null,
     allowOccupied: true,
     computerActor: gameState.computerActor,
-    targetMode: isChoosingTarget && targetSide === 'enemy' ? gameState.targetMode : null,
-    selectedTarget: isChoosingTarget && targetSide === 'enemy' ? gameState.selectedTarget : null,
-    targetIntent: isChoosingTarget && targetSide === 'enemy' ? targetIntent : null,
+    computerTarget: gameState.computerTarget,
+    targetMode: isChoosingTarget && !isChoosingDestination && targetSide === 'enemy' ? gameState.targetMode : null,
+    selectedTarget: isChoosingTarget && !isChoosingDestination && targetSide === 'enemy' ? gameState.selectedTarget : null,
+    targetIntent: isChoosingTarget && !isChoosingDestination && targetSide === 'enemy' ? targetIntent : null,
+    allowEmptyTarget: isChoosingDestination && gameState.pendingMovement.side === 'enemy',
     showResources: true,
     boardSide: 'enemy'
   });
@@ -749,6 +1397,10 @@ function renderActionPicker() {
   }
   if (gameState.phase === 'round-intro') {
     picker.innerHTML = '';
+    return;
+  }
+  if (gameState.pendingMovement) {
+    picker.innerHTML = '<p class="game-muted">Escolha a posição de destino no tabuleiro. Uma posição ocupada será trocada.</p>';
     return;
   }
   if (gameState.activeSide !== 'player') {
@@ -771,6 +1423,11 @@ function renderActionPicker() {
   picker.innerHTML = '';
 }
 
+function getEnergyGainAmount(name, side, amount) {
+  const combatant = getCombatantState(name, side);
+  return Math.round(amount * (hasCombatantEffect(combatant, 'Ganho de Energia') ? 1.1 : 1));
+}
+
 function getActionTargetMode(actor, actionType) {
   if (actionType === 'basic') return 'single';
   if (actionType === 'ultimate') return actor.ultimate.targetMode;
@@ -783,28 +1440,70 @@ function selectAction(actionType) {
   const isValidAction = actionType === 'basic' || actionType === 'ultimate' || /^skill-[0-2]$/.test(actionType);
   if (!actor || !isValidAction || !isActionAvailable(actor, actionType)) return;
   gameState.currentAction = actionType;
+  gameState.pendingMovement = null;
   gameState.targetMode = getActionTargetMode(actor, actionType);
   gameState.selectedTarget = null;
   renderBattle();
 }
 
-function executeCurrentAction() {
+function executeCurrentAction(destinationPosition) {
+  if (gameState.pendingMovement && Number.isInteger(destinationPosition)) {
+    gameState.selectedTarget = gameState.pendingMovement.sourcePosition;
+  }
   if (gameState.selectedTarget === null || !gameState.currentActor) return;
   const actor = gameCharacter(gameState.currentActor);
   if (!actor) return;
   const actionType = gameState.currentAction;
   if (!isActionAvailable(actor, actionType)) return;
   const targetMode = getActionTargetMode(actor, actionType);
-  const targetSide = isHealingAction(actor, actionType) ? 'player' : 'enemy';
+  const targetSide = getActionTargetSide(actor, actionType);
+  if (isDisplacementAction(actor, actionType) && targetMode === 'single' && !Number.isInteger(destinationPosition)) {
+    const targetSlots = targetSide === 'enemy' ? gameState.enemySlots : gameState.playerSlots;
+    const targetName = targetSlots[gameState.selectedTarget];
+    if (!targetName) return;
+    const targetCombatant = getCombatantState(targetName, targetSide === 'enemy' ? 'computer' : 'player');
+    if (/portal de retorno/i.test(getActionAbility(actor, actionType).name)
+      && !Number.isInteger(targetCombatant.previousPosition)) {
+      addLog(`${targetName} ainda não possui uma posição anterior para retornar.`);
+      gameState.selectedTarget = null;
+      renderBattle();
+      return;
+    }
+    gameState.pendingMovement = { targetName, side: targetSide, sourcePosition: gameState.selectedTarget };
+    gameState.selectedTarget = null;
+    renderBattle();
+    return;
+  }
+  if (gameState.pendingMovement && Number.isInteger(destinationPosition)) {
+    const pending = gameState.pendingMovement;
+    const slots = pending.side === 'enemy' ? gameState.enemySlots : gameState.playerSlots;
+    const targetCombatant = getCombatantState(pending.targetName, pending.side === 'enemy' ? 'computer' : 'player');
+    const currentPosition = slots.indexOf(pending.targetName);
+    if (destinationPosition === currentPosition || !targetCombatant
+      || hasCombatantEffect(targetCombatant, 'Enraizamento') || hasCombatantEffect(targetCombatant, 'Prisão')
+      || (/portal de retorno/i.test(getActionAbility(actor, actionType).name)
+        && Number.isInteger(targetCombatant.previousPosition)
+        && destinationPosition !== targetCombatant.previousPosition)) return;
+    gameState.selectedTarget = pending.sourcePosition;
+    gameState.pendingMovement = null;
+  }
   const targetLabel = getSelectedTargetLabel(targetMode, gameState.selectedTarget, targetSide);
   const combatant = getCombatantState(actor.name, 'player');
   playGameActionSound(actor, actionType);
   const healingOutcomes = isHealingAction(actor, actionType)
-    ? resolveActionHealing(actor, actionType, targetMode, gameState.selectedTarget)
+    ? resolveActionHealing(actor, actionType, targetMode, gameState.selectedTarget, targetSide)
     : [];
   const damageOutcomes = isDamageAction(actor, actionType)
     ? resolveActionDamage(actor, actionType, targetMode, gameState.selectedTarget, targetSide)
     : [];
+  const targetSlots = targetSide === 'enemy' ? gameState.enemySlots : gameState.playerSlots;
+  const selectedTargets = getActionTargetNames(targetSlots, targetSide, targetMode, gameState.selectedTarget);
+  const effectTargets = isDamageAction(actor, actionType)
+    ? damageOutcomes.filter(outcome => !outcome.evaded && !outcome.invulnerable).map(outcome => outcome.name)
+    : selectedTargets;
+  const appliedEffects = [...new Set(effectTargets.flatMap(name =>
+    applyActionEffects(actor, actionType, name, targetSide, 'player', destinationPosition)))];
+  combatant.passiveState.actionCount += 1;
   let resourceLog = '';
   if (actionType === 'ultimate') {
     const consumedEnergy = combatant.energy;
@@ -813,7 +1512,7 @@ function executeCurrentAction() {
   } else if (actionType.startsWith('skill-')) {
     const skillIndex = Number(actionType.slice(-1));
     const skill = actor.skills[skillIndex];
-    const gainedEnergy = Math.min(skill.energyGain, MAX_ENERGY - combatant.energy);
+    const gainedEnergy = Math.min(getEnergyGainAmount(actor.name, 'player', skill.energyGain), MAX_ENERGY - combatant.energy);
     combatant.energy += gainedEnergy;
     combatant.cooldowns[skillIndex] = skill.cooldownTurns;
     resourceLog = ` +${gainedEnergy} energia (${combatant.energy}/${MAX_ENERGY}); recarga de ${skill.cooldownTurns} turnos.`;
@@ -822,14 +1521,21 @@ function executeCurrentAction() {
     ? ` ${healingOutcomes.map(formatHealingOutcome).join(' ')}`
     : damageOutcomes.length
       ? ` ${damageOutcomes.map(formatDamageOutcome).join(' ')}`
-      : ' Dano, cura e efeitos não aplicados; vida inalterada.';
+      : appliedEffects.length
+        ? ` Efeitos aplicados: ${[...new Set(appliedEffects)].join(', ')}.`
+        : ' Nenhum efeito aplicado.';
   addLog(`${actor.name}: ${getActionLabel(actor, actionType)} → ${targetLabel}.${resourceLog}${outcomeLog}`);
   gameState.selectedActors.push(gameState.currentActor);
   gameState.currentActor = null;
   gameState.currentAction = 'basic';
   gameState.selectedTarget = null;
+  gameState.pendingMovement = null;
   if (!hasLivingCombatants('enemy')) {
     finishBattle('player');
+    return;
+  }
+  if (!hasLivingCombatants('player')) {
+    finishBattle('computer');
     return;
   }
   const livingPlayerCount = gameState.playerSlots.filter(name => name && isCombatantAlive(name, 'player')).length;
@@ -863,6 +1569,7 @@ function finishBattle(winnerSide) {
   gameState.currentActor = null;
   gameState.computerActor = null;
   gameState.computerTarget = null;
+  gameState.computerAction = null;
   gameState.computerActionStep = null;
   addLog(winnerSide === 'player' ? 'Sua equipe venceu a batalha.' : 'Sua equipe foi derrotada.');
   showBattleAnnouncement('FIM DE PARTIDA', winnerSide === 'player' ? 'VITÓRIA' : 'DERROTA');
@@ -888,8 +1595,10 @@ function restartBattle() {
   gameState.currentAction = 'basic';
   gameState.targetMode = 'single';
   gameState.selectedTarget = null;
+  gameState.pendingMovement = null;
   gameState.computerActor = null;
   gameState.computerTarget = null;
+  gameState.computerAction = null;
   gameState.computerActionStep = null;
   gameState.combatants = { player: {}, computer: {} };
   gameState.pendingHitFeedback = [];
@@ -909,8 +1618,8 @@ function addLog(message) {
 function startBattle() {
   prepareEnemyTeam();
   gameState.combatants = {
-    player: Object.fromEntries(gameState.selected.map(name => [name, createCombatantState(name)])),
-    computer: Object.fromEntries(gameState.enemyTeam.map(name => [name, createCombatantState(name)]))
+    player: Object.fromEntries(gameState.selected.map(name => [name, createCombatantState(name, gameState.playerSlots.indexOf(name))])),
+    computer: Object.fromEntries(gameState.enemyTeam.map(name => [name, createCombatantState(name, gameState.enemySlots.indexOf(name))]))
   };
   gameState.pendingHitFeedback = [];
   gameState.phase = 'round-intro';
@@ -921,12 +1630,15 @@ function startBattle() {
   gameState.currentActor = null;
   gameState.computerActor = null;
   gameState.computerTarget = null;
+  gameState.computerAction = null;
   gameState.computerActionStep = null;
   gameState.computerTurnToken += 1;
   gameState.currentAction = 'basic';
   gameState.selectedTarget = null;
+  gameState.pendingMovement = null;
   addLog('A batalha começou. Você age primeiro na rodada 1.');
   showRoundIntro(() => {
+    if (!prepareTeamTurn('player')) return;
     gameState.phase = 'select';
     renderBattle();
   });
@@ -972,8 +1684,8 @@ function getSelectedTargetLabel(mode, target, side) {
 
 function handleTargetPreview(event) {
   const actor = gameCharacter(gameState.currentActor);
-  const targetSide = actor && isHealingAction(actor, gameState.currentAction) ? 'player' : 'enemy';
-  const board = document.getElementById(`${targetSide}BattleBoard`);
+  const targetSide = actor ? getActionTargetSide(actor, gameState.currentAction) : 'enemy';
+  const board = document.getElementById(`${targetSide === 'enemy' ? 'enemy' : 'player'}BattleBoard`);
   if (gameState.stage !== 'battle' || gameState.phase !== 'resolve' || gameState.activeSide !== 'player'
     || !['row', 'column'].includes(gameState.targetMode)) return;
   const cell = event.target.closest('.battle-cell[data-position]');
@@ -1000,11 +1712,82 @@ function getActionLabel(actor, value) {
   return `Habilidade ${index + 1}: ${actor.skills[index].name}`;
 }
 
+function chooseComputerAction(actor) {
+  const combatant = getCombatantState(actor.name, 'computer');
+  const candidates = [
+    ...(combatant.energy >= MAX_ENERGY ? ['ultimate'] : []),
+    ...actor.skills.map((skill, index) => `skill-${index}`),
+    'basic'
+  ].filter(actionType => isActionAvailable(actor, actionType, 'computer')
+    && (!/portal de retorno/i.test(getActionAbility(actor, actionType).name)
+      || gameState.enemySlots.some(name => name && Number.isInteger(getCombatantState(name, 'computer').previousPosition))));
+  const healing = candidates.find(actionType => {
+    if (!isHealingAction(actor, actionType)) return false;
+    const side = getActionTargetSide(actor, actionType, 'computer');
+    const slots = side === 'player' ? gameState.playerSlots : gameState.enemySlots;
+    const combatantSide = side === 'player' ? 'player' : 'computer';
+    return slots.some(name => name && isCombatantAlive(name, combatantSide)
+      && getCombatantState(name, combatantSide).health < gameCharacter(name).stats[0]);
+  });
+  if (healing) return healing;
+  return candidates.find(actionType => actionType !== 'basic') || 'basic';
+}
+
+function chooseComputerTarget(actor, actionType) {
+  const targetSide = getActionTargetSide(actor, actionType, 'computer');
+  const slots = targetSide === 'player' ? gameState.playerSlots : gameState.enemySlots;
+  const combatantSide = targetSide === 'player' ? 'player' : 'computer';
+  const mode = getActionTargetMode(actor, actionType);
+  const living = slots.map((name, position) => ({ name, position }))
+    .filter(target => target.name && isCombatantAlive(target.name, combatantSide));
+  if (!living.length) return null;
+  if (mode === 'area') return { target: 'all', name: living[0].name, side: targetSide };
+  if (mode === 'single') {
+    let selected = null;
+    if (isSelfHealingAction(actor, actionType) || isSelfTargetAction(actor, actionType)) {
+      selected = living.find(target => target.name === actor.name);
+    }
+    if (!selected && isHealingAction(actor, actionType)) {
+      selected = living.slice().sort((first, second) =>
+        getCombatantState(first.name, combatantSide).health / gameCharacter(first.name).stats[0]
+        - getCombatantState(second.name, combatantSide).health / gameCharacter(second.name).stats[0])[0];
+    }
+    if (!selected && targetSide === 'enemy') {
+      selected = living.find(target => {
+        const combatant = getCombatantState(target.name, combatantSide);
+        return combatant.statuses.some(effect => effect.name === 'Cegueira' || effect.name === 'Maldição');
+      });
+    }
+    if (!selected && targetSide === 'player') {
+      const taunt = getCombatantEffect(getCombatantState(actor.name, 'computer'), 'Provocação');
+      if (taunt) selected = living.find(target => target.name === taunt.sourceName);
+    }
+    selected = selected || living[0];
+    return { target: selected.position, name: selected.name, side: targetSide };
+  }
+  const groupedTargets = [0, 1, 2].map(line => living.filter(target => (
+    mode === 'row' ? Math.floor(target.position / 3) : target.position % 3
+  ) === line));
+  const selectedLine = groupedTargets.reduce((best, line, index) =>
+    line.length > groupedTargets[best].length ? index : best, 0);
+  return {
+    target: selectedLine,
+    name: groupedTargets[selectedLine][0].name,
+    side: targetSide
+  };
+}
+
 function runComputerTurn(onComplete) {
   gameState.activeSide = 'computer';
   gameState.phase = 'computer';
-  advanceCooldowns('computer');
-  const actors = gameState.enemySlots.filter(name => name && isCombatantAlive(name, 'computer')).slice(0, 3);
+  if (!prepareTeamTurn('computer')) return;
+  const livingActors = gameState.enemySlots.filter(name => name && isCombatantAlive(name, 'computer'));
+  const actors = livingActors.filter(name => {
+    const combatant = getCombatantState(name, 'computer');
+    const disabled = hasCombatantEffect(combatant, 'Atordoamento') || hasCombatantEffect(combatant, 'Congelamento');
+    if (disabled) addLog(`${name} não pode agir devido a ${hasCombatantEffect(combatant, 'Atordoamento') ? 'atordoamento' : 'congelamento'}.`);
+    return !disabled;
+  }).slice(0, 3);
   const turnToken = ++gameState.computerTurnToken;
   let actorIndex = 0;
 
@@ -1024,6 +1807,7 @@ function runComputerTurn(onComplete) {
         finishBattle('computer');
         return;
       }
+      expireTeamEffects('computer');
       addLog('O turno do computador terminou.');
       if (onComplete) onComplete();
       else renderBattle();
@@ -1031,32 +1815,71 @@ function runComputerTurn(onComplete) {
     }
 
     const name = actors[actorIndex++];
-    const target = gameState.playerSlots.find(name => name && isCombatantAlive(name, 'player'));
+    const actor = gameCharacter(name);
+    const actionType = chooseComputerAction(actor);
+    const target = chooseComputerTarget(actor, actionType);
     if (!target) {
-      finishBattle('computer');
+      attackNext();
       return;
     }
 
     gameState.computerActor = name;
     gameState.computerTarget = null;
+    gameState.computerAction = actionType;
     gameState.computerActionStep = 'selecting';
     renderBattle();
 
     window.setTimeout(() => {
       if (!isCurrentTurn()) return;
-      gameState.computerTarget = target;
+      gameState.computerTarget = target.name;
       gameState.computerActionStep = 'attacking';
-      playGameActionSound(gameCharacter(name), 'basic');
+      playGameActionSound(actor, actionType);
       renderBattle();
 
       window.setTimeout(() => {
         if (!isCurrentTurn()) return;
-        const outcome = applyDamage(gameCharacter(name), gameCharacter(target), 'basic', 'player');
-        addLog(`Computador: ${name} usou Ataque básico contra ${target}. ${outcome ? formatDamageOutcome(outcome) : 'O alvo não recebeu dano.'}`);
+        const targetMode = getActionTargetMode(actor, actionType);
+        const targetLabel = getSelectedTargetLabel(targetMode, target.target, target.side);
+        const healingOutcomes = isHealingAction(actor, actionType)
+          ? resolveActionHealing(actor, actionType, targetMode, target.target, target.side)
+          : [];
+        const damageOutcomes = isDamageAction(actor, actionType)
+          ? resolveActionDamage(actor, actionType, targetMode, target.target, target.side)
+          : [];
+        const targetSlots = target.side === 'player' ? gameState.playerSlots : gameState.enemySlots;
+        const selectedTargets = getActionTargetNames(targetSlots, target.side, targetMode, target.target);
+        const effectTargets = isDamageAction(actor, actionType)
+          ? damageOutcomes.filter(outcome => !outcome.evaded && !outcome.invulnerable).map(outcome => outcome.name)
+          : selectedTargets;
+        const effects = [...new Set(effectTargets.flatMap(targetName =>
+          applyActionEffects(actor, actionType, targetName, target.side, 'computer')))];
+        const actorCombatant = getCombatantState(name, 'computer');
+        actorCombatant.passiveState.actionCount += 1;
+        let resourceLog = '';
+        if (actionType === 'ultimate') {
+          const consumedEnergy = actorCombatant.energy;
+          actorCombatant.energy = 0;
+          resourceLog = ` Consome toda a energia (${consumedEnergy}).`;
+        } else if (actionType.startsWith('skill-')) {
+          const skillIndex = Number(actionType.slice(-1));
+          const skill = actor.skills[skillIndex];
+          const gainedEnergy = Math.min(getEnergyGainAmount(name, 'computer', skill.energyGain), MAX_ENERGY - actorCombatant.energy);
+          actorCombatant.energy += gainedEnergy;
+          actorCombatant.cooldowns[skillIndex] = skill.cooldownTurns;
+          resourceLog = ` +${gainedEnergy} energia (${actorCombatant.energy}/${MAX_ENERGY}); recarga de ${skill.cooldownTurns} turnos.`;
+        }
+        const outcomes = healingOutcomes.length ? healingOutcomes.map(formatHealingOutcome)
+          : damageOutcomes.length ? damageOutcomes.map(formatDamageOutcome)
+            : effects.length ? [`Efeitos aplicados: ${effects.join(', ')}.`] : ['Nenhum efeito aplicado.'];
+        addLog(`Computador: ${name} usou ${getActionLabel(actor, actionType)} em ${targetLabel}.${resourceLog} ${outcomes.join(' ')}`);
         gameState.computerActionStep = 'impact';
         renderBattle();
         if (!hasLivingCombatants('player')) {
           finishBattle('computer');
+          return;
+        }
+        if (!hasLivingCombatants('enemy')) {
+          finishBattle('player');
           return;
         }
 
@@ -1064,6 +1887,7 @@ function runComputerTurn(onComplete) {
           if (!isCurrentTurn()) return;
           gameState.computerActor = null;
           gameState.computerTarget = null;
+          gameState.computerAction = null;
           gameState.computerActionStep = null;
           attackNext();
         }, COMPUTER_IMPACT_DELAY);
@@ -1075,7 +1899,10 @@ function runComputerTurn(onComplete) {
 }
 
 function endActiveTurn() {
-  if (gameState.activeSide === 'player') addLog('Seu turno terminou.');
+  if (gameState.activeSide === 'player') {
+    expireTeamEffects('player');
+    addLog('Seu turno terminou.');
+  }
   const wasFirst = gameState.activeSide === gameState.firstSide;
   if (wasFirst) {
     gameState.activeSide = gameState.firstSide === 'player' ? 'computer' : 'player';
@@ -1100,21 +1927,29 @@ function finishRound() {
     if (gameState.activeSide === 'computer') {
       runComputerTurn(() => {
         gameState.activeSide = 'player';
-        advanceCooldowns('player');
+        if (!prepareTeamTurn('player')) return;
         gameState.phase = 'select';
         renderBattle();
       });
       return;
     }
-    advanceCooldowns('player');
+    if (!prepareTeamTurn('player')) return;
     gameState.phase = 'select';
     renderBattle();
   });
 }
 
 function advanceCooldowns(side) {
-  Object.values(gameState.combatants[side]).forEach(combatant => {
-    combatant.cooldowns = combatant.cooldowns.map(turns => Math.max(0, turns - 1));
+  const combatantSide = side === 'enemy' ? 'computer' : side;
+  Object.entries(gameState.combatants[combatantSide]).forEach(([name, combatant]) => {
+    const character = gameCharacter(name);
+    combatant.cooldowns = combatant.cooldowns.map((turns, index) => {
+      const reduced = Math.max(0, turns - 1);
+      return passiveCombatRules[name]?.type === 'mobility-cooldown'
+        && /portal|distor[cç][aã]o espacial|teletransport/i.test(character.skills[index].name)
+        ? Math.max(0, reduced - 1)
+        : reduced;
+    });
   });
 }
 
@@ -1301,12 +2136,36 @@ function handleGameClick(event) {
     if (!['select', 'resolve'].includes(gameState.phase) || gameState.activeSide !== 'player' || !name) return;
     const livingPlayerCount = gameState.playerSlots.filter(slotName => slotName && isCombatantAlive(slotName, 'player')).length;
     if (gameState.selectedActors.includes(name) || gameState.selectedActors.length >= Math.min(3, livingPlayerCount)) return;
+    const combatant = getCombatantState(name, 'player');
+    const controlEffect = hasCombatantEffect(combatant, 'Atordoamento') ? 'atordoamento'
+      : hasCombatantEffect(combatant, 'Congelamento') ? 'congelamento' : null;
+    if (controlEffect) {
+      gameState.selectedActors.push(name);
+      addLog(`${name} não pode agir devido a ${controlEffect}.`);
+      gameState.phase = 'select';
+      if (gameState.selectedActors.length >= Math.min(3, livingPlayerCount)) endActiveTurn();
+      else renderBattle();
+      return;
+    }
     gameState.currentActor = name;
     gameState.phase = 'resolve';
     gameState.currentAction = 'basic';
     gameState.selectedTarget = null;
     gameState.targetMode = 'single';
     renderBattle();
+  } else if (action === 'select-destination') {
+    const pending = gameState.pendingMovement;
+    const destinationSide = control.dataset.side === 'enemy' ? 'enemy' : 'player';
+    const position = Number(control.dataset.position);
+    if (!pending || pending.side !== destinationSide) return;
+    const slots = pending.side === 'enemy' ? gameState.enemySlots : gameState.playerSlots;
+    const combatant = getCombatantState(pending.targetName, pending.side === 'enemy' ? 'computer' : 'player');
+    const currentPosition = slots.indexOf(pending.targetName);
+    if (!combatant || position === currentPosition
+      || hasCombatantEffect(combatant, 'Enraizamento') || hasCombatantEffect(combatant, 'Prisão')) return;
+    if (/portal de retorno/i.test(getActionAbility(gameCharacter(gameState.currentActor), gameState.currentAction).name)
+      && Number.isInteger(combatant.previousPosition) && position !== combatant.previousPosition) return;
+    executeCurrentAction(position);
   } else if (action === 'select-target') {
     const position = Number(control.dataset.position);
     const targetSlots = control.dataset.side === 'player' ? gameState.playerSlots : gameState.enemySlots;
