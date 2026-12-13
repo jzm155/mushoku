@@ -1,0 +1,74 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>Criar conta — Grimoire</title>
+  <link rel="stylesheet" href="styles.css">
+  <link rel="stylesheet" href="layout.css">
+  <link rel="stylesheet" href="auth.css">
+</head>
+<body class="auth-page">
+  <header class="site-header">
+    <div class="auth-header-inner">
+      <a class="brand" href="index.html" aria-label="Grimoire - início">
+        <b>✦</b>
+        <span><strong>GRIMOIRE</strong><small>MUSHOKU TENSEI RPG</small></span>
+      </a>
+      <a class="auth-header-link" href="index.html">Voltar ao início</a>
+    </div>
+  </header>
+  <main class="auth-main">
+    <section class="auth-card" aria-labelledby="authTitle">
+      <small class="auth-eyebrow">COMECE SUA JORNADA</small>
+      <h1 id="authTitle">Criar conta</h1>
+      <p class="auth-intro">Crie seu acesso ao mundo de Grimoire.</p>
+      <p class="auth-notice">Esta é uma página demonstrativa. O cadastro ainda não está conectado a um serviço.</p>
+      <form id="signupForm">
+        <label class="auth-field">Nome
+          <input type="text" name="name" autocomplete="name" maxlength="80" required>
+        </label>
+        <label class="auth-field">E-mail
+          <input type="email" name="email" autocomplete="email" required>
+        </label>
+        <label class="auth-field">Senha
+          <input id="password" type="password" name="password" autocomplete="new-password" minlength="8" required>
+          <small class="auth-hint">Use pelo menos 8 caracteres.</small>
+        </label>
+        <label class="auth-field">Confirmar senha
+          <input id="passwordConfirmation" type="password" name="passwordConfirmation" autocomplete="new-password" required>
+        </label>
+        <button class="auth-submit" type="submit">Criar conta</button>
+        <p id="formMessage" class="auth-message" role="status" aria-live="polite"></p>
+      </form>
+      <p class="auth-switch">Já tem uma conta? <a href="login.html">Entrar</a></p>
+    </section>
+  </main>
+  <footer>GRIMOIRE · RPG FAN PROJECT · Valores e habilidades são propostas de design, não dados oficiais.</footer>
+  <script>
+    const signupForm = document.getElementById('signupForm');
+    const password = document.getElementById('password');
+    const passwordConfirmation = document.getElementById('passwordConfirmation');
+    const formMessage = document.getElementById('formMessage');
+
+    function clearSignupFeedback() {
+      passwordConfirmation.setCustomValidity('');
+      formMessage.textContent = '';
+    }
+
+    password.addEventListener('input', clearSignupFeedback);
+    passwordConfirmation.addEventListener('input', clearSignupFeedback);
+
+    signupForm.addEventListener('submit', function (event) {
+      event.preventDefault();
+      if (password.value !== passwordConfirmation.value) {
+        passwordConfirmation.setCustomValidity('As senhas não coincidem.');
+        passwordConfirmation.reportValidity();
+        return;
+      }
+
+      formMessage.textContent = 'O cadastro ainda não está disponível. Seus dados não foram enviados.';
+    });
+  </script>
+</body>
+</html>

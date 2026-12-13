@@ -15,6 +15,12 @@ Arquivos responsáveis:
 
 ## Telas
 
+### Acesso e cadastro
+
+- `login.html` e `cadastro.html` apresentam formulários demonstrativos acessíveis.
+- Os itens “Entrar” e “Criar conta” do menu de visitante levam às respectivas páginas.
+- A autenticação não está conectada a um serviço; os formulários não enviam nem armazenam os dados.
+
 ### Início
 
 Apresenta o título do projeto e um botão para acessar o elenco.

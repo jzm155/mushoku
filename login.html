@@ -1,0 +1,48 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>Entrar — Grimoire</title>
+  <link rel="stylesheet" href="styles.css">
+  <link rel="stylesheet" href="layout.css">
+  <link rel="stylesheet" href="auth.css">
+</head>
+<body class="auth-page">
+  <header class="site-header">
+    <div class="auth-header-inner">
+      <a class="brand" href="index.html" aria-label="Grimoire - início">
+        <b>✦</b>
+        <span><strong>GRIMOIRE</strong><small>MUSHOKU TENSEI RPG</small></span>
+      </a>
+      <a class="auth-header-link" href="index.html">Voltar ao início</a>
+    </div>
+  </header>
+  <main class="auth-main">
+    <section class="auth-card" aria-labelledby="authTitle">
+      <small class="auth-eyebrow">BEM-VINDO DE VOLTA</small>
+      <h1 id="authTitle">Entrar</h1>
+      <p class="auth-intro">Acesse sua conta para continuar sua jornada.</p>
+      <p class="auth-notice">Esta é uma página demonstrativa. A autenticação ainda não está conectada a um serviço.</p>
+      <form id="loginForm">
+        <label class="auth-field">E-mail
+          <input type="email" name="email" autocomplete="email" required>
+        </label>
+        <label class="auth-field">Senha
+          <input type="password" name="password" autocomplete="current-password" required>
+        </label>
+        <button class="auth-submit" type="submit">Entrar</button>
+        <p id="formMessage" class="auth-message" role="status" aria-live="polite"></p>
+      </form>
+      <p class="auth-switch">Ainda não tem uma conta? <a href="cadastro.html">Criar conta</a></p>
+    </section>
+  </main>
+  <footer>GRIMOIRE · RPG FAN PROJECT · Valores e habilidades são propostas de design, não dados oficiais.</footer>
+  <script>
+    document.getElementById('loginForm').addEventListener('submit', function (event) {
+      event.preventDefault();
+      document.getElementById('formMessage').textContent = 'A autenticação ainda não está disponível. Seus dados não foram enviados.';
+    });
+  </script>
+</body>
+</html>

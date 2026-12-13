@@ -17,7 +17,9 @@ Extraia o ZIP e abra `index.html` no navegador. Não precisa instalar dependênc
 
 ## Arquivos
 - `index.html`: estrutura da página.
+- `login.html` e `cadastro.html`: telas demonstrativas de acesso e criação de conta.
 - `styles.css`: visual responsivo.
+- `auth.css`: estilos das telas de acesso e cadastro.
 - `data.js`: elenco, atributos, habilidades, efeitos e buffs.
 - `app.js`: filtros, navegação e montagem das fichas.
 
