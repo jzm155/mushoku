@@ -34,6 +34,48 @@ Os efeitos negativos estão registrados no catálogo em `statusEffects`:
 - Enraizamento: impede deslocamento e teletransporte.
 - Provocação: faz o alvo priorizar o personagem provocador.
 
+## Identificadores dos marcadores de batalha
+
+Os marcadores mostram duas letras para distinguir efeitos com iniciais iguais. O nome completo permanece disponível no texto acessível da posição.
+
+| Efeito negativo | Marcador |
+|---|:---:|
+| Queimadura | QB |
+| Veneno | VE |
+| Congelamento | CO |
+| Cegueira | CE |
+| Prisão | PR |
+| Atordoamento | AT |
+| Lentidão | LE |
+| Sangramento | SG |
+| Silêncio | SI |
+| Maldição | MA |
+| Enraizamento | EN |
+| Provocação | PV |
+
+| Efeito positivo persistente | Marcador |
+|---|:---:|
+| Invulnerabilidade | IV |
+| Regeneração | RG |
+| Ganho de Energia | GE |
+| Contra-ataque | CA |
+| Escudo | ES |
+
+Imunidades usam **IC** para Congelamento, **IA** para Atordoamento e **IT** para imunidade a todos os efeitos. Buffs e debuffs de atributos mostram a letra do atributo seguida de `+` ou `-`:
+
+| Atributo | Marcador positivo / negativo |
+|---|:---:|
+| Força | F+ / F- |
+| Poder Mágico | M+ / M- |
+| Defesa | D+ / D- |
+| Resistência Mágica | R+ / R- |
+| Velocidade | V+ / V- |
+| Precisão | P+ / P- |
+| Acerto Crítico | C+ / C- |
+| Poder Crítico | PC+ / PC- |
+
+Os códigos são exclusivos entre os efeitos persistentes e modificadores exibidos. Ações transitórias, como deslocamento, purificação e redução de recarga, não permanecem como marcadores.
+
 ## Efeitos positivos
 
 Os tipos positivos registrados são:

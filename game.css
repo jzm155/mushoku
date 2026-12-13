@@ -134,7 +134,27 @@
 .battle-cell.occupied:not(:disabled):hover img{filter:brightness(.9)}
 .battle-cell-position{position:absolute;z-index:2;top:3px;left:4px;padding:2px 4px;background:rgba(5,11,19,.82);color:#eadba9;font-size:8px}
 .battle-cell-effect-badges{position:absolute;z-index:3;right:3px;bottom:3px;display:flex;gap:2px;max-width:90%;overflow:hidden}
-.battle-cell-effect-badges span{display:grid;width:14px;height:14px;place-items:center;border:1px solid #d6bd78;background:#111827e8;color:#f3e8c7;font-size:8px;font-weight:800}
+.battle-cell-effect-badges span{display:grid;min-width:17px;width:auto;height:14px;padding:0 2px;place-items:center;border:1px solid #d6bd78;background:#111827e8;color:#f3e8c7;font-size:6px;font-weight:800;line-height:1}
+.battle-cell-effect-badges .effect-poison{border-color:#4ade80;background:#14532d;color:#dcfce7}
+.battle-cell-effect-badges .effect-burn{border-color:#fb923c;background:#9a3412;color:#ffedd5}
+.battle-cell-effect-badges .effect-freeze{border-color:#60a5fa;background:#1e3a8a;color:#dbeafe}
+.battle-cell-effect-badges .effect-blindness{border-color:#c084fc;background:#581c87;color:#f3e8ff}
+.battle-cell-effect-badges .effect-prison{border-color:#94a3b8;background:#334155;color:#f1f5f9}
+.battle-cell-effect-badges .effect-stun{border-color:#facc15;background:#713f12;color:#fef9c3}
+.battle-cell-effect-badges .effect-slow{border-color:#a1a1aa;background:#3f3f46;color:#f4f4f5}
+.battle-cell-effect-badges .effect-bleed{border-color:#f87171;background:#7f1d1d;color:#fee2e2}
+.battle-cell-effect-badges .effect-silence{border-color:#818cf8;background:#312e81;color:#e0e7ff}
+.battle-cell-effect-badges .effect-curse{border-color:#e879f9;background:#701a75;color:#fae8ff}
+.battle-cell-effect-badges .effect-root{border-color:#2dd4bf;background:#134e4a;color:#ccfbf1}
+.battle-cell-effect-badges .effect-taunt{border-color:#fb7185;background:#881337;color:#ffe4e6}
+.battle-cell-effect-badges .effect-invulnerability{border-color:#67e8f9;background:#164e63;color:#cffafe}
+.battle-cell-effect-badges .effect-regeneration{border-color:#86efac;background:#166534;color:#dcfce7}
+.battle-cell-effect-badges .effect-energy{border-color:#38bdf8;background:#0c4a6e;color:#e0f2fe}
+.battle-cell-effect-badges .effect-counter{border-color:#fbbf24;background:#78350f;color:#fef3c7}
+.battle-cell-effect-badges .effect-shield{border-color:#c4b5fd;background:#4c1d95;color:#ede9fe}
+.battle-cell-effect-badges .effect-buff{border-color:#4ade80;background:#14532d;color:#dcfce7}
+.battle-cell-effect-badges .effect-debuff{border-color:#fb7185;background:#881337;color:#ffe4e6}
+.battle-cell-effect-badges .effect-immunity{border-color:#a5f3fc;background:#155e75;color:#ecfeff}
 .battle-tile-resources{display:grid;gap:3px;padding:4px 5px;background:rgba(5,11,19,.78)}
 .battle-resource-label{display:flex;justify-content:space-between;gap:3px;color:#f1eee5;font-size:7px;font-weight:700;line-height:1;text-shadow:0 1px 3px #000}
 .battle-resource-label b{font-variant-numeric:tabular-nums}

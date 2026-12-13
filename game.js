@@ -34,6 +34,35 @@ let gameRoleFilter = 'Todos';
 const SAVED_TEAMS_KEY = 'grimoireMushokuTeams';
 let savedTeams = loadSavedTeams();
 const MAX_ENERGY = 100;
+const effectBadgeMetadata = {
+  'Queimadura': { marker: 'QB', className: 'effect-burn' },
+  'Veneno': { marker: 'VE', className: 'effect-poison' },
+  'Congelamento': { marker: 'CO', className: 'effect-freeze' },
+  'Cegueira': { marker: 'CE', className: 'effect-blindness' },
+  'Prisão': { marker: 'PR', className: 'effect-prison' },
+  'Atordoamento': { marker: 'AT', className: 'effect-stun' },
+  'Lentidão': { marker: 'LE', className: 'effect-slow' },
+  'Sangramento': { marker: 'SG', className: 'effect-bleed' },
+  'Silêncio': { marker: 'SI', className: 'effect-silence' },
+  'Maldição': { marker: 'MA', className: 'effect-curse' },
+  'Enraizamento': { marker: 'EN', className: 'effect-root' },
+  'Provocação': { marker: 'PV', className: 'effect-taunt' },
+  'Invulnerabilidade': { marker: 'IV', className: 'effect-invulnerability' },
+  'Regeneração': { marker: 'RG', className: 'effect-regeneration' },
+  'Ganho de Energia': { marker: 'GE', className: 'effect-energy' },
+  'Contra-ataque': { marker: 'CA', className: 'effect-counter' },
+  'Escudo': { marker: 'ES', className: 'effect-shield' }
+};
+const buffAttributeMarkers = {
+  2: { label: 'Defesa', marker: 'D' },
+  3: { label: 'Resistência Mágica', marker: 'R' },
+  4: { label: 'Força', marker: 'F' },
+  5: { label: 'Poder Mágico', marker: 'M' },
+  6: { label: 'Velocidade', marker: 'V' },
+  7: { label: 'Precisão', marker: 'P' },
+  8: { label: 'Acerto Crítico', marker: 'C' },
+  9: { label: 'Poder Crítico', marker: 'PC' }
+};
 const COMPUTER_SELECTION_DELAY = 450;
 const COMPUTER_ATTACK_DELAY = 350;
 const COMPUTER_IMPACT_DELAY = 700;
@@ -479,20 +508,36 @@ function renderBoard(containerId, teamNames, slots, options) {
       : '';
     const activeEffects = combatant
       ? [
-        ...combatant.statuses.map(effect => effect.name),
-        ...combatant.buffs.map(buff => buff.name.split(':')[0]),
-        ...(combatant.shield > 0 ? ['Escudo'] : [])
+        ...combatant.statuses.map(effect => ({
+          name: effect.name,
+          ...effectBadgeMetadata[effect.name]
+        })),
+        ...combatant.buffs.map(buff => {
+          const attribute = buffAttributeMarkers[buff.attribute];
+          const modifier = buff.kind === 'debuff' ? '-' : '+';
+          return {
+            name: `${buff.name.split(':')[0]} (${attribute.label} ${modifier})`,
+            marker: `${attribute.marker}${modifier}`,
+            className: buff.kind === 'debuff' ? 'effect-debuff' : 'effect-buff'
+          };
+        }),
+        ...combatant.immunities.map(immunity => ({
+          name: `Imunidade: ${immunity.name === '*' ? 'todos os efeitos' : immunity.name}`,
+          marker: immunity.name === 'Congelamento' ? 'IC' : immunity.name === 'Atordoamento' ? 'IA' : 'IT',
+          className: 'effect-immunity'
+        })),
+        ...(combatant.shield > 0 ? [{ name: 'Escudo', ...effectBadgeMetadata['Escudo'] }] : [])
       ]
       : [];
     const effectMarkup = activeEffects.length
-      ? `<span class="battle-cell-effect-badges" aria-hidden="true">${activeEffects.slice(0, 3).map(effect => `<span title="${escapeGameText(effect)}">${escapeGameText(effect.slice(0, 1))}</span>`).join('')}</span>`
+      ? `<span class="battle-cell-effect-badges" aria-hidden="true">${activeEffects.slice(0, 3).map(effect => `<span class="${effect.className}" title="${escapeGameText(effect.name)}">${effect.marker}</span>`).join('')}</span>`
       : '';
     const content = character
       ? `<img src="${character.portrait}" alt=""><span class="battle-cell-position">${position + 1}</span>${effectMarkup}`
       : `<span class="battle-cell-number">${position + 1}</span>`;
     const element = clickable || (options.targetMode && options.targetMode !== 'area' && selectableTarget);
     const resourcePanel = resources ? `<div class="battle-tile-resources">${resources}</div>` : '';
-    const effectLabel = activeEffects.length ? `, efeitos: ${activeEffects.join(', ')}` : '';
+    const effectLabel = activeEffects.length ? `, efeitos: ${activeEffects.map(effect => effect.name).join(', ')}` : '';
     return `<div class="${tileClasses}"><button class="${classes}" type="button" ${element ? '' : 'disabled'} ${action} ${boardSide} ${characterName} ${positionData} aria-label="Posição ${position + 1}${character ? `: ${escapeGameText(character.name)}${hasActed ? ', já agiu nesta rodada' : ''}${effectLabel}` : ', vazia'}">${content}</button>${resourcePanel}</div>`;
   }).join('');
   container.setAttribute('data-team-size', String(teamNames.length));

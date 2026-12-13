@@ -75,6 +75,7 @@ Cada personagem possui:
 - **Dano final**: evasão do alvo menos precisão do atacante, defesa ou resistência mágica, crítico e limite pela vida atual.
 - **Recarga**: contada em turnos no início do turno da equipe correspondente.
 - **Valor em parênteses**: ganho de energia da habilidade normal / recarga em turnos.
+- Os identificadores visuais dos efeitos e buffs durante a batalha estão documentados em [Efeitos e buffs](efeitos.md#identificadores-dos-marcadores-de-batalha).
 
 ### Rudeus Greyrat
 
