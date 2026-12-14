@@ -18,6 +18,7 @@
       <nav class="main-nav" aria-label="Navegação principal">
         <button class="nav active" data-view="home">Início</button>
         <button class="nav" data-view="characters">Personagens</button>
+        <button class="nav" data-view="tutorial">Como jogar</button>
         <button class="nav" data-view="game">Jogo</button>
       </nav>
       <div class="account-menu">
@@ -46,6 +47,64 @@
       <div class="toolbar"><input id="search" placeholder="⌕  Buscar personagem..." type="search"><div id="filters"><button class="selected" data-filter="Todos">Todos</button><button data-filter="Guerreiro">Guerreiro</button><button data-filter="Mago">Mago</button><button data-filter="Suporte">Suporte</button><button data-filter="Tanque">Tanque</button></div></div>
       <div id="grid" class="grid"></div>
       <div id="empty" class="empty hidden">Nenhum personagem encontrado.</div>
+    </section>
+    <section id="tutorialView" class="view hidden">
+      <div class="heading tutorial-heading">
+        <div><small>GUIA DE CAMPANHA</small><h1>Como jogar</h1><p>Siga os passos para montar sua equipe e vencer a batalha por turnos.</p></div>
+      </div>
+      <div class="tutorial-list">
+        <article class="tutorial-step">
+          <div class="tutorial-copy">
+            <span class="tutorial-number">01</span>
+            <small>PREPARAÇÃO</small>
+            <h2>Abra suas equipes</h2>
+            <p>Acesse <strong>Jogo</strong> para ver as formações salvas. Você pode criar uma nova equipe ou iniciar uma partida avulsa quando quiser testar rapidamente.</p>
+            <ul><li>Até cinco equipes podem ser salvas no navegador.</li><li>Uma equipe precisa ter nome, cinco personagens e cinco posições.</li></ul>
+          </div>
+          <figure class="tutorial-example"><img src="imagens/tutorial/suas-equipes.png" alt="Tela de suas equipes" loading="lazy"><figcaption>Hub de equipes e início da partida</figcaption></figure>
+        </article>
+        <article class="tutorial-step">
+          <div class="tutorial-copy">
+            <span class="tutorial-number">02</span>
+            <small>ETAPA 1</small>
+            <h2>Escolha cinco personagens</h2>
+            <p>Selecione exatamente cinco personagens para sua equipe. Os filtros ajudam a encontrar Guerreiros, Magos, Suportes e Tanques mais facilmente.</p>
+            <ul><li>Cada personagem só pode ser escolhido uma vez.</li><li>Continue quando o contador atingir <strong>5 / 5</strong>.</li></ul>
+          </div>
+          <figure class="tutorial-example"><img src="imagens/tutorial/escolha-equipe.png" alt="Tela de seleção de cinco personagens" loading="lazy"><figcaption>Seleção da equipe na etapa 1</figcaption></figure>
+        </article>
+        <article class="tutorial-step">
+          <div class="tutorial-copy">
+            <span class="tutorial-number">03</span>
+            <small>ETAPA 2</small>
+            <h2>Posicione sua equipe</h2>
+            <p>Distribua os cinco personagens nos nove espaços do tabuleiro. Use as posições 1 a 9, organizadas em três linhas e três colunas.</p>
+            <ul><li>Dois personagens não podem ocupar a mesma posição.</li><li>Na formação salva, os personagens podem ser trocados antes da batalha.</li></ul>
+          </div>
+          <figure class="tutorial-example"><img src="imagens/tutorial/posicione-equipe.png" alt="Tela de posicionamento no tabuleiro" loading="lazy"><figcaption>Posicionamento em nove vagas</figcaption></figure>
+        </article>
+        <article class="tutorial-step">
+          <div class="tutorial-copy">
+            <span class="tutorial-number">04</span>
+            <small>FORMAR E INICIAR</small>
+            <h2>Salve ou comece a partida</h2>
+            <p>Dê um nome à equipe e use <strong>Salvar equipe</strong>, ou vá direto para <strong>Iniciar partida</strong>. Depois, selecione uma formação salva e use o botão indicado para entrar em combate.</p>
+            <ul><li>Uma equipe salva aparece no painel lateral.</li><li>A prévia mostra como os personagens ficaram posicionados.</li></ul>
+          </div>
+          <figure class="tutorial-example"><img src="imagens/tutorial/iniciar-partida.png" alt="Tela de equipe salva e início da partida" loading="lazy"><figcaption>Prévia da formação e início do combate</figcaption></figure>
+        </article>
+        <article class="tutorial-step">
+          <div class="tutorial-copy">
+            <span class="tutorial-number">05</span>
+            <small>COMBATE</small>
+            <h2>Atue e vença a rodada</h2>
+            <p>Na sua vez, escolha um personagem vivo que ainda não atuou, selecione ataque ou habilidade e escolha o alvo. Até três personagens podem agir por turno.</p>
+            <ul><li>A energia começa em 0 e chega a 100; habilidades normais podem aumentá-la.</li><li>A suprema exige 100 de energia e zera toda a energia ao ser usada.</li><li>Cada personagem atua apenas uma vez por rodada.</li><li>Derrote todos os cinco adversários para vencer.</li></ul>
+          </div>
+          <figure class="tutorial-example"><img src="imagens/tutorial/batalha.png" alt="Tela da batalha por turnos" loading="lazy"><figcaption>Escolha de personagem, ação e alvo</figcaption></figure>
+        </article>
+      </div>
+      <div class="tutorial-action"><button class="game-primary" type="button" data-view="game">Ir para o jogo <span>→</span></button></div>
     </section>
     <section id="gameView" class="view hidden">
       <div id="gameTeams" class="game-stage">

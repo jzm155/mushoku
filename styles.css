@@ -48,3 +48,30 @@ body{
 #gameFilters button:hover{background:#18263b;color:white}
 #gameFilters button.selected{background:#342e4d;border-color:#74658b;color:#efe8cf}
 @media(max-width:650px){#gameFilters{overflow:auto;flex-wrap:nowrap}#gameFilters button{white-space:nowrap}}
+.tutorial-heading{margin-bottom:18px}
+.tutorial-list{display:grid;gap:16px}
+.tutorial-step{display:grid;grid-template-columns:minmax(260px,.38fr) minmax(420px,.62fr);gap:18px;padding:18px;border:1px solid #34465d;background:linear-gradient(145deg,#142238,#101929)}
+.tutorial-copy{position:relative;align-self:center;padding:14px 18px 14px 62px}
+.tutorial-number{position:absolute;top:10px;left:0;color:#d4bd80;font:700 30px 'Cinzel','Playfair Display',serif;opacity:.88}
+.tutorial-copy>small{color:#c1a76f;font-size:9px;font-weight:800;letter-spacing:1.6px}
+.tutorial-copy h2{margin:7px 0 10px;font:700 24px 'Cinzel','Playfair Display',serif}
+.tutorial-copy p{margin:0;color:#aebbd0;font-size:12px;line-height:1.75}
+.tutorial-copy strong{color:#edf3fb}
+.tutorial-copy ul{display:grid;gap:6px;margin:12px 0 0;padding:0;list-style:none}
+.tutorial-copy li{position:relative;padding-left:14px;color:#96a7be;font-size:11px;line-height:1.55}
+.tutorial-copy li:before{position:absolute;left:0;color:#c1a76f;content:'◆';font-size:7px}
+.tutorial-example{min-width:0;margin:0;border:1px solid #40526b;background:#0a1422;overflow:hidden}
+.tutorial-example img{display:block;width:100%;height:auto;max-height:520px;object-fit:contain;background:#0a1422}
+.tutorial-example figcaption{padding:8px 10px;border-top:1px solid #34465d;color:#91a2ba;font-size:9px;text-align:center}
+.tutorial-action{display:flex;justify-content:flex-end;margin-top:16px}
+@media(max-width:900px){
+  .tutorial-step{grid-template-columns:1fr}
+}
+@media(max-width:650px){
+  .tutorial-step{gap:10px;padding:10px}
+  .tutorial-copy{padding:12px 8px 12px 50px}
+  .tutorial-number{font-size:24px}
+  .tutorial-copy h2{font-size:20px}
+  .tutorial-action{justify-content:stretch}
+  .tutorial-action .game-primary{width:100%}
+}
