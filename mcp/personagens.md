@@ -35,26 +35,26 @@ Na proposta atual, todos começam com 5% de Acerto Crítico e 10% de Crítico Po
 
 | Personagem | Classe | Vida | Defesa | Resistência | Físico | Mágico | Evasão | Precisão |
 |---|---|---:|---:|---:|---:|---:|---:|---:|
-| Rudeus Greyrat | Mago | 68 | 48 | 76 | 46 | 90 | 52 | 88 |
-| Roxy Migurdia | Mago | 62 | 44 | 80 | 38 | 88 | 58 | 90 |
-| Sylphiette | Suporte | 70 | 58 | 82 | 42 | 78 | 68 | 84 |
-| Eris Boreas Greyrat | Guerreiro | 82 | 68 | 52 | 88 | 18 | 78 | 88 |
-| Orsted | Guerreiro | 88 | 78 | 88 | 90 | 82 | 82 | 94 |
-| Paul Greyrat | Guerreiro | 76 | 62 | 48 | 82 | 20 | 76 | 86 |
-| Zenith Greyrat | Suporte | 64 | 48 | 78 | 28 | 68 | 45 | 76 |
-| Ruijerd Superdia | Tanque | 88 | 82 | 72 | 86 | 24 | 72 | 86 |
-| Nanahoshi Shizuka | Suporte | 48 | 38 | 52 | 20 | 24 | 62 | 70 |
-| Ghislaine Dedoldia | Guerreiro | 82 | 72 | 56 | 90 | 18 | 86 | 92 |
-| Kishirika Kishirisu | Mago | 68 | 50 | 82 | 32 | 86 | 54 | 86 |
-| Luke Notos Greyrat | Guerreiro | 72 | 68 | 58 | 76 | 38 | 72 | 82 |
-| Atofe Rábaton | Tanque | 86 | 84 | 78 | 84 | 38 | 48 | 72 |
-| Badigadi | Tanque | 88 | 86 | 82 | 86 | 58 | 42 | 68 |
-| Laplace | Mago | 86 | 76 | 88 | 78 | 92 | 78 | 92 |
-| Perugius Dola | Mago | 76 | 68 | 82 | 48 | 86 | 58 | 86 |
-| Aisha Greyrat | Suporte | 62 | 52 | 68 | 42 | 66 | 74 | 82 |
-| Norn Greyrat | Suporte | 66 | 62 | 64 | 38 | 52 | 58 | 78 |
-| Linia Dedoldia | Guerreiro | 80 | 66 | 52 | 84 | 20 | 82 | 84 |
-| Pursena Adoldia | Guerreiro | 78 | 70 | 62 | 80 | 48 | 74 | 82 |
+| Rudeus Greyrat | Mago | 70 | 50 | 50 | 60 | 90 | 10 | 90 |
+| Roxy Migurdia | Mago | 60 | 50 | 70 | 50 | 90 | 10 | 90 |
+| Sylphiette | Suporte | 60 | 50 | 70 | 50 | 85 | 10 | 90 |
+| Eris Boreas Greyrat | Guerreiro | 85 | 80 | 80 | 90 | 20 | 10 | 90 |
+| Orsted | Guerreiro | 90 | 85 | 85 | 90 | 85 | 10 | 90 |
+| Paul Greyrat | Guerreiro | 85 | 80 | 80 | 85 | 0 | 10 | 90 |
+| Zenith Greyrat | Suporte | 60 | 50 | 70 | 50 | 80 | 10 | 90 |
+| Ruijerd Superdia | Tanque | 90 | 85 | 85 | 90 | 70 | 10 | 90 |
+| Nanahoshi Shizuka | Suporte | 50 | 10 | 10 | 10 | 0 | 10 | 90 |
+| Ghislaine Dedoldia | Guerreiro | 80 | 80 | 80 | 90 | 18 | 10 | 90 |
+| Kishirika Kishirisu | Mago | 90 | 80 | 80 | 50 | 90 | 10 | 90 |
+| Luke Notos Greyrat | Guerreiro | 75 | 70 | 70 | 80 | 0 | 10 | 90 |
+| Atofe Rábaton | Tanque | 90 | 85 | 85 | 90 | 50 | 10 | 90 |
+| Badigadi | Tanque | 95 | 85 | 85 | 85 | 50 | 10 | 90 |
+| Laplace | Mago | 90 | 85 | 85 | 80 | 95 | 10 | 90 |
+| Perugius Dola | Mago | 90 | 80 | 85 | 48 | 85 | 10 | 90 |
+| Aisha Greyrat | Suporte | 50 | 50 | 60 | 50 | 50 | 10 | 90 |
+| Norn Greyrat | Suporte | 50 | 60 | 60 | 50 | 50 | 10 | 90 |
+| Linia Dedoldia | Guerreiro | 80 | 60 | 50 | 80 | 70 | 10 | 90 |
+| Pursena Adoldia | Guerreiro | 80 | 70 | 60 | 80 | 70 | 10 | 90 |
 
 ## Kits de personagens
 
@@ -79,12 +79,12 @@ Cada personagem possui:
 
 ### Rudeus Greyrat
 
-- Passiva: **Olhos Demoníacos** - antecipa movimentos e aumenta a precisão em 10%.
+- Passiva: **Olhos Demoníacos** - antecipa movimentos e aumenta a precisão e evasão em 10%.
 - Buff associado: **Concentração Mágica** - Poder Mágico.
 - Habilidade 1 - **Pedra Explosiva**: dano mágico; queimadura por 3 turnos; alvo único; `+20 Energia / 0 turnos`.
 - Habilidade 2 - **Prisão de Terra**: prende o alvo e limita sua movimentação por 2 turnos; alvo único; `+25 Energia / 2 turnos`.
 - Habilidade 3 - **Canhão de Água**: dano mágico e lentidão por 2 turnos; alvo único; `+25 Energia / 3 turnos`.
-- Suprema - **Rei da Destruição**: dano mágico em 1 alvo; `12 + 15% do Dano Mágico`; 100 energia.
+- Suprema - **Tempestade**: dano mágico em área; `20 + 15% do Dano Mágico`; 10% chance de causar atordoamento(cada alvo sera calculado separadamente a probabilidade); 100 energia.
 
 ### Roxy Migurdia
 
