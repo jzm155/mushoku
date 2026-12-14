@@ -128,7 +128,7 @@ Personagens eliminados não podem ser curados.
 
 ## Energia e recarga
 
-- Ataques básicos não dão energia.
+- Ataques básicos dão 10 de energia.
 - Habilidades normais dão o ganho definido em `skillCombatRules`, limitado a 100.
 - Supremas exigem 100 de energia.
 - A suprema zera toda a energia após o uso.

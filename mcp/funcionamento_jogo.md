@@ -90,7 +90,7 @@ Uma ação termina o turno individual do personagem, não a rodada inteira.
 - Vida inicial: atributo Vida.
 - Energia inicial: 0.
 - Energia máxima: 100.
-- Ataques básicos não ganham energia.
+- Ataques básicos ganham 10 de energia.
 - Habilidades normais ganham energia conforme `skillCombatRules`.
 - A suprema exige 100 energia.
 - A suprema zera toda a energia ao ser usada.

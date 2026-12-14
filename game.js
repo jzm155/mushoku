@@ -34,6 +34,7 @@ let gameRoleFilter = 'Todos';
 const SAVED_TEAMS_KEY = 'grimoireMushokuTeams';
 let savedTeams = loadSavedTeams();
 const MAX_ENERGY = 100;
+const BASIC_ATTACK_ENERGY = 10;
 const effectBadgeMetadata = {
   'Queimadura': { marker: 'QB', className: 'effect-burn' },
   'Veneno': { marker: 'VE', className: 'effect-poison' },
@@ -1384,8 +1385,11 @@ function actionButtons(character, selectedAction) {
         : `+${character.skills[skillIndex].energyGain}`
       : action.value === 'ultimate'
         ? `-${MAX_ENERGY}`
-        : '';
+        : action.value === 'basic'
+          ? `+${BASIC_ATTACK_ENERGY}`
+          : '';
     const isEnergyIndicator = skillIndex >= 0 && combatant.cooldowns[skillIndex] === 0
+      || action.value === 'basic'
       || action.value === 'ultimate';
     return `<button class="ability-button${action.value === 'ultimate' ? ' ultimate-button' : ''}${selectedAction === action.value ? ' selected' : ''}" type="button" data-game-action="select-action" data-action-type="${action.value}" aria-label="${escapeGameText(action.key + ': ' + action.name)}" aria-describedby="ability-tooltip-${index}" aria-pressed="${selectedAction === action.value}" ${available ? '' : 'disabled'}>
       <span class="ability-key">${action.key}</span><span class="ability-name">${escapeGameText(action.name)}</span>${status ? `<small class="ability-status${isEnergyIndicator ? ' energy-indicator' : ''}">${status}</small>` : ''}${getAbilityTooltip(character, action, index)}
@@ -1561,6 +1565,10 @@ function executeCurrentAction(destinationPosition) {
     const consumedEnergy = combatant.energy;
     combatant.energy = 0;
     resourceLog = ` Consome toda a energia (${consumedEnergy}).`;
+  } else if (actionType === 'basic') {
+    const gainedEnergy = Math.min(getEnergyGainAmount(actor.name, 'player', BASIC_ATTACK_ENERGY), MAX_ENERGY - combatant.energy);
+    combatant.energy += gainedEnergy;
+    resourceLog = ` +${gainedEnergy} energia (${combatant.energy}/${MAX_ENERGY}).`;
   } else if (actionType.startsWith('skill-')) {
     const skillIndex = Number(actionType.slice(-1));
     const skill = actor.skills[skillIndex];
@@ -1912,6 +1920,10 @@ function runComputerTurn(onComplete) {
           const consumedEnergy = actorCombatant.energy;
           actorCombatant.energy = 0;
           resourceLog = ` Consome toda a energia (${consumedEnergy}).`;
+        } else if (actionType === 'basic') {
+          const gainedEnergy = Math.min(getEnergyGainAmount(name, 'computer', BASIC_ATTACK_ENERGY), MAX_ENERGY - actorCombatant.energy);
+          actorCombatant.energy += gainedEnergy;
+          resourceLog = ` +${gainedEnergy} energia (${actorCombatant.energy}/${MAX_ENERGY}).`;
         } else if (actionType.startsWith('skill-')) {
           const skillIndex = Number(actionType.slice(-1));
           const skill = actor.skills[skillIndex];

@@ -41,7 +41,7 @@ Personagens eliminados não podem ser selecionados como atores nem como alvo viv
 
 ## Ataques e habilidades
 
-- Ataque básico: não concede energia e não possui recarga.
+- Ataque básico: concede 10 de energia e não possui recarga.
 - Habilidade normal: pode causar dano, cura ou efeito; concede energia e inicia sua recarga.
 - Suprema: exige 100 de energia e consome toda a energia ao ser usada.
 
@@ -57,7 +57,7 @@ Vida inicial recebe o valor do atributo Vida. O dano não pode reduzir a vida ab
 
 - Energia inicial: 0.
 - Energia máxima: 100.
-- Ataques básicos não concedem energia.
+- Ataques básicos concedem 10 de energia.
 - Habilidades normais concedem o valor definido em `skillCombatRules`.
 - A suprema só fica disponível com 100 de energia.
 - Ao usar a suprema, a energia volta a 0.

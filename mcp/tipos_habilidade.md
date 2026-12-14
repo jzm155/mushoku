@@ -12,7 +12,7 @@ Cada personagem possui:
 ## Ataque básico
 
 - Pode ser usado em alvo individual.
-- Não concede energia.
+- Concede 10 de energia.
 - Não possui recarga.
 - Usa a fórmula básica de 5 + 5% do atributo ofensivo.
 - O computador também pode usar habilidades normais e supremas disponíveis.

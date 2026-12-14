@@ -97,7 +97,7 @@ A cura é limitada à vida máxima menos a vida atual.
 
 - Inicial: 0.
 - Máxima: 100.
-- Ataques básicos não concedem energia.
+- Ataques básicos concedem 10 de energia.
 - Habilidades normais recebem o ganho definido em `skillCombatRules`.
 - O ganho é limitado a 100.
 - A suprema exige 100.
