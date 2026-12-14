@@ -113,6 +113,7 @@ As equipes salvas aparecem em um painel lateral. Cada cartão mostra uma miniatu
 - Personagens podem trocar de posição.
 - É obrigatório posicionar os cinco personagens.
 - Equipes criadas ou editadas possuem nome de até 30 caracteres.
+- O botão de salvar habilita após posicionar os cinco personagens; ao salvar sem nome, a validação aparece junto ao campo.
 
 ### Batalha
 
@@ -127,14 +128,14 @@ A tela de batalha mostra:
 - seletor de ações;
 - descrição das habilidades;
 - feedback visual de dano e cura;
-- log da batalha;
+- log da batalha (temporariamente oculto, sem remover sua estrutura ou lógica);
 - anúncio de nova rodada e fim de partida.
 
 ## Estados visuais
 
 - `hidden`: oculta elementos sem removê-los do DOM.
 - Personagem selecionado: borda de destaque e feedback visual.
-- Personagem derrotado: imagem em escala de cinza e opacidade reduzida.
+- Personagem derrotado: retrato com tonalidade vermelha e opacidade reduzida.
 - Personagem que já agiu: aparência saturada e botão desabilitado.
 - Dano crítico: número flutuante em degradê vermelho-alaranjado com brilho reforçado.
 - Ataque esquivado: rótulo flutuante “FALHOU” em tons de pedra, sem animação de dano.

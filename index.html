@@ -76,7 +76,7 @@
       <div id="gamePlacement" class="game-stage hidden">
         <div class="game-stage-title"><div><small>ETAPA 2</small><h2>Posicione sua equipe</h2></div></div>
         <button class="game-back" type="button" data-game-action="back-to-setup">← Alterar personagens</button>
-        <label id="teamNameField" class="team-name-field hidden">Nome da equipe<input id="teamName" type="text" maxlength="30" autocomplete="off" placeholder="Ex.: Guardiões de Ranoa"></label>
+        <label id="teamNameField" class="team-name-field hidden">Nome da equipe<input id="teamName" type="text" maxlength="30" autocomplete="off" placeholder="Ex.: Guardiões de Ranoa" aria-describedby="teamNameError"><small id="teamNameError" class="team-name-error hidden" role="alert">Informe um nome para salvar a equipe.</small></label>
         <small id="placementCount" class="placement-count">0 / 5 posições</small>
         <div class="board-pair">
           <section class="battle-side"><div id="playerPlacementBoard" class="battle-board" aria-label="Seu tabuleiro de posicionamento"></div></section>

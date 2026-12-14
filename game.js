@@ -95,6 +95,11 @@ function setTeamNotice(message) {
   document.getElementById('teamNotice').textContent = message;
 }
 
+function clearTeamNameError() {
+  document.getElementById('teamNameError').classList.add('hidden');
+  document.getElementById('teamName').removeAttribute('aria-invalid');
+}
+
 function isValidSavedTeam(team) {
   return Boolean(team
     && typeof team.id === 'string'
@@ -453,6 +458,7 @@ function renderBoard(containerId, teamNames, slots, options) {
     const defeated = Boolean(combatant && combatant.health <= 0);
     const hasActed = Boolean(name && options.actedActors?.includes(name));
     const targetable = options.targetMode === 'single' && Boolean(character) && !defeated;
+    const targetAllowed = !options.targetNames || options.targetNames.includes(name);
     const targetLineHasLiving = ['row', 'column'].includes(options.targetMode)
       ? slots.some((slotName, slotPosition) => {
         const sameLine = options.targetMode === 'row'
@@ -462,8 +468,9 @@ function renderBoard(containerId, teamNames, slots, options) {
         return sameLine && slotName && (!options.showResources || isCombatantAlive(slotName, side));
       })
       : true;
+    const areaTargetable = options.targetMode === 'area' && Boolean(character) && !defeated && targetAllowed;
     const isSelected = options.targetMode === 'area'
-      ? options.selectedTarget === 'all'
+      ? areaTargetable && options.selectedTarget === 'all'
       : options.selectedTarget === (
         options.targetMode === 'single'
           ? position
@@ -474,9 +481,8 @@ function renderBoard(containerId, teamNames, slots, options) {
     const selectableTarget = options.targetMode === 'single'
       ? targetable && (options.selectedTarget === null || isSelected)
       : options.targetMode === 'area'
-        ? Boolean(character) && !defeated && (options.selectedTarget === null || isSelected)
+        ? areaTargetable && (options.selectedTarget === null || isSelected)
         : ['row', 'column'].includes(options.targetMode) && targetLineHasLiving && (options.selectedTarget === null || isSelected);
-    const targetAllowed = !options.targetNames || options.targetNames.includes(name);
     const availableTarget = selectableTarget && Boolean(character) && targetAllowed;
     const clickable = options.targetMode
       ? Boolean(options.clickAction && selectableTarget && targetAllowed)
@@ -492,7 +498,7 @@ function renderBoard(containerId, teamNames, slots, options) {
       hasActed ? 'actor-acted' : '',
       defeated ? 'defeated' : '',
       options.selectedPlacement === name ? 'placement-selected' : '',
-      options.targetMode === 'area' ? 'area-target' : '',
+      areaTargetable ? 'area-target' : '',
       ['row', 'column'].includes(options.targetMode) ? 'line-target' : '',
       selectableTarget && targetable ? 'targetable' : '',
       availableTarget && options.targetIntent ? `available-target ${options.targetIntent}-target` : '',
@@ -652,8 +658,7 @@ function renderPlacement() {
   document.getElementById('teamNameField').classList.toggle('hidden', !isSavingTeam);
   document.getElementById('saveGameTeam').classList.toggle('hidden', !isSavingTeam);
   document.getElementById('startBattle').classList.toggle('hidden', isSavingTeam);
-  document.getElementById('saveGameTeam').disabled = gameState.playerSlots.filter(Boolean).length !== 5
-    || !document.getElementById('teamName').value.trim();
+  document.getElementById('saveGameTeam').disabled = gameState.playerSlots.filter(Boolean).length !== 5;
   document.getElementById('placementRoster').innerHTML = gameState.selected.map(name => {
     const placed = gameState.playerSlots.includes(name);
     const character = gameCharacter(name);
@@ -1353,18 +1358,16 @@ function getAbilityTooltip(character, action, index) {
 
 function actionButtons(character, selectedAction) {
   const actions = [
-    { value: 'basic', key: 'A', icon: '⚔', name: 'Ataque básico', description: 'Ataque básico.' },
+    { value: 'basic', key: 'A', name: 'Ataque básico', description: 'Ataque básico.' },
     ...character.skills.map((skill, index) => ({
       value: `skill-${index}`,
       key: ['Q', 'W', 'E'][index],
-      icon: String(index + 1),
       name: skill.name,
       description: skill.desc
     })),
     {
       value: 'ultimate',
       key: 'R',
-      icon: '✦',
       name: character.ultimate.name,
       description: character.ultimate.desc
     }
@@ -1376,12 +1379,14 @@ function actionButtons(character, selectedAction) {
     const status = skillIndex >= 0
       ? combatant.cooldowns[skillIndex] > 0
         ? `Recarga: ${combatant.cooldowns[skillIndex]}`
-        : `+${character.skills[skillIndex].energyGain} energia`
+        : `+${character.skills[skillIndex].energyGain}`
       : action.value === 'ultimate'
-        ? `${combatant.energy}/${MAX_ENERGY} energia`
+        ? `-${MAX_ENERGY}`
         : '';
+    const isEnergyIndicator = skillIndex >= 0 && combatant.cooldowns[skillIndex] === 0
+      || action.value === 'ultimate';
     return `<button class="ability-button${action.value === 'ultimate' ? ' ultimate-button' : ''}${selectedAction === action.value ? ' selected' : ''}" type="button" data-game-action="select-action" data-action-type="${action.value}" aria-label="${escapeGameText(action.key + ': ' + action.name)}" aria-describedby="ability-tooltip-${index}" aria-pressed="${selectedAction === action.value}" ${available ? '' : 'disabled'}>
-      <span class="ability-key">${action.key}</span><span class="ability-icon" aria-hidden="true">${action.icon}</span><span class="ability-name">${escapeGameText(action.name)}</span>${status ? `<small class="ability-status">${status}</small>` : ''}${getAbilityTooltip(character, action, index)}
+      <span class="ability-key">${action.key}</span><span class="ability-name">${escapeGameText(action.name)}</span>${status ? `<small class="ability-status${isEnergyIndicator ? ' energy-indicator' : ''}">${status}</small>` : ''}${getAbilityTooltip(character, action, index)}
     </button>`;
   }).join('');
 }
@@ -2001,8 +2006,10 @@ function advanceCooldowns(side) {
 function saveCurrentTeam() {
   const name = document.getElementById('teamName').value.trim();
   if (!name) {
-    setTeamNotice('Digite um nome para a equipe.');
-    document.getElementById('teamName').focus();
+    const teamName = document.getElementById('teamName');
+    teamName.setAttribute('aria-invalid', 'true');
+    document.getElementById('teamNameError').classList.remove('hidden');
+    teamName.focus();
     return;
   }
   if (gameState.playerSlots.filter(Boolean).length !== 5) {
@@ -2061,6 +2068,7 @@ function beginTeamSetup(mode) {
   gameState.enemySlots = Array(9).fill(null);
   gameState.placementSelection = null;
   document.getElementById('teamName').value = '';
+  clearTeamNameError();
   renderGameRoster();
   setGameStage('setup');
 }
@@ -2116,6 +2124,7 @@ function handleGameClick(event) {
     gameState.playerSlots = [...team.slots];
     gameState.placementSelection = null;
     document.getElementById('teamName').value = team.name;
+    clearTeamNameError();
     setGameStage('placement');
     renderPlacement();
   } else if (action === 'delete-team' && team) {
@@ -2244,7 +2253,10 @@ function handleGameKeydown(event) {
 }
 
 gameRoot.addEventListener('click', handleGameClick);
-document.getElementById('teamName').addEventListener('input', renderPlacement);
+document.getElementById('teamName').addEventListener('input', event => {
+  renderPlacement();
+  if (event.target.value.trim()) clearTeamNameError();
+});
 gameRoot.addEventListener('pointerover', handleTargetPreview);
 gameRoot.addEventListener('pointerout', clearTargetPreview);
 document.addEventListener('keydown', handleGameKeydown);
