@@ -213,8 +213,10 @@ function prepareEnemyTeam() {
 function renderResourceBar(label, value, maxValue, resourceType) {
   const percentage = maxValue ? Math.min(100, value / maxValue * 100) : 0;
   return `<div class="battle-resource ${resourceType}">
-    <div class="battle-resource-label"><span>${label}</span><b>${value}/${maxValue}</b></div>
-    <div class="battle-resource-track" role="progressbar" aria-label="${label}: ${value} de ${maxValue}" aria-valuemin="0" aria-valuemax="${maxValue}" aria-valuenow="${value}"><span style="width:${percentage}%"></span></div>
+    <div class="battle-resource-track" role="progressbar" aria-label="${label}: ${value} de ${maxValue}" aria-valuemin="0" aria-valuemax="${maxValue}" aria-valuenow="${value}">
+      <span style="width:${percentage}%"></span>
+      <b>${value}/${maxValue}</b>
+    </div>
   </div>`;
 }
 

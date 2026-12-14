@@ -157,10 +157,9 @@
 .battle-cell-effect-badges .effect-debuff{border-color:#fb7185;background:#881337;color:#ffe4e6}
 .battle-cell-effect-badges .effect-immunity{border-color:#a5f3fc;background:#155e75;color:#ecfeff}
 .battle-tile-resources{display:grid;gap:3px;padding:4px 5px;background:rgba(5,11,19,.78)}
-.battle-resource-label{display:flex;justify-content:space-between;gap:3px;color:#f1eee5;font-size:7px;font-weight:700;line-height:1;text-shadow:0 1px 3px #000}
-.battle-resource-label b{font-variant-numeric:tabular-nums}
-.battle-resource-track{height:4px;overflow:hidden;border:1px solid #101820;background:#111923}
+.battle-resource-track{position:relative;height:8px;overflow:hidden;border:1px solid #101820;background:#111923}
 .battle-resource-track span{display:block;width:100%;height:100%}
+.battle-resource-track b{position:absolute;inset:0;display:grid;place-items:center;color:#fff;font-size:7px;font-variant-numeric:tabular-nums;font-weight:800;line-height:1;text-shadow:0 1px 2px #000,0 0 3px #000}
 .health-resource .battle-resource-track span{background:linear-gradient(90deg,#63c85d,#b3e875)}
 .energy-resource .battle-resource-track span{background:linear-gradient(90deg,#338bd8,#7ddcff)}
 .shield-resource .battle-resource-track span{background:linear-gradient(90deg,#8b5cf6,#c4b5fd)}
@@ -282,7 +281,7 @@
   #gameBattle .battle-side{padding:0}
   #gameBattle .battle-board{width:100%;max-width:220px;gap:6px}
   .battle-tile-resources{gap:2px}
-  .battle-resource-label{font-size:7px}
+  .battle-resource-track{height:9px}
   .placement-chip{font-size:8px}
   .ability-bar{gap:4px}
   .ability-button{padding:10px 2px 2px}
