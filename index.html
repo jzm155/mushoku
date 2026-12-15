@@ -159,6 +159,13 @@
         <div id="actionPicker" class="action-picker"></div>
         <section class="battle-log-panel"><h3>Registro da batalha</h3><ol id="battleLog" class="battle-log"></ol></section>
       </div>
+      <div id="characterInfoModal" class="character-info-modal hidden" role="dialog" aria-modal="true" aria-labelledby="characterInfoTitle" aria-describedby="characterInfoContent">
+        <div class="character-info-backdrop" data-game-action="close-character-info"></div>
+        <div class="character-info-dialog">
+          <button class="character-info-close" type="button" data-game-action="close-character-info" aria-label="Fechar informações do personagem">×</button>
+          <div id="characterInfoContent"></div>
+        </div>
+      </div>
     </section>
     <section id="detailView" class="view hidden"><button id="back" class="back">← Voltar para personagens</button><div id="detail"></div></section>
     <section id="effectsView" class="view hidden">

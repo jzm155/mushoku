@@ -74,7 +74,12 @@
 .game-filters{display:flex;gap:5px;flex-wrap:wrap}
 .game-roster{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:9px;margin:18px 0}
 .game-roster-card{--accent:#a99aff;display:flex;align-items:center;gap:10px;min-width:0;padding:8px;border:1px solid color-mix(in srgb,var(--accent) 55%,#293b55);background:#131f31;color:var(--text);text-align:left;cursor:pointer;transition:background .18s,border-color .18s,box-shadow .18s}
-.game-roster-card:hover{border-color:var(--accent);background:#202b3d}
+.game-roster-card-wrap{position:relative;box-sizing:border-box;display:grid;width:100%;height:58px;grid-template-columns:minmax(0,1fr) 20px;align-items:center;gap:4px;min-width:0;padding:0 5px 0 0;border:1px solid color-mix(in srgb,var(--accent) 55%,#293b55);border-left-color:transparent;background:#131f31}
+.game-roster-card-wrap:has(.game-roster-card.chosen){border:2px solid var(--accent);border-left-color:transparent;background:linear-gradient(135deg,color-mix(in srgb,var(--accent) 28%,#202b3d),#172236);box-shadow:0 0 0 2px color-mix(in srgb,var(--accent) 35%,transparent),0 6px 18px #0005}
+.game-roster-card-wrap:has(.game-character-info:hover),.game-roster-card-wrap:has(.game-character-info:focus-visible){border-left-color:transparent}
+.game-roster-card-wrap .game-roster-card,.game-roster-card-wrap .game-roster-card:hover,.game-roster-card-wrap .game-roster-card.chosen{box-sizing:border-box;width:100%;height:100%;border:0;border-right:0;background:transparent;box-shadow:none;transform:none;transition:none}
+.game-character-info{box-sizing:border-box;position:static;z-index:2;display:grid;width:20px;height:20px;flex:0 0 20px;padding:0;place-items:center;border:1px solid #c1a76f;border-radius:50%;background:#0d1726;color:#f3e8c7;font:800 12px Georgia,serif;cursor:pointer;transform:none;transition:background .12s,color .12s}
+.game-character-info:hover,.game-character-info:focus-visible{border:1px solid #c1a76f;background:#c1a76f;color:#101827;outline:none;transform:none}
 .game-roster-card.chosen{border:2px solid var(--accent);background:linear-gradient(135deg,color-mix(in srgb,var(--accent) 28%,#202b3d),#172236);box-shadow:0 0 0 2px color-mix(in srgb,var(--accent) 35%,transparent),0 6px 18px #0005}
 .game-roster-card img{width:42px;height:42px;object-fit:cover;background:#0b1422}
 .game-roster-card span{display:block;min-width:0;flex:1}
@@ -91,6 +96,8 @@
 #gamePlacement .placement-chip{position:relative;justify-self:center;width:48px;aspect-ratio:1;padding:0;overflow:hidden;border-color:var(--accent)}
 #gamePlacement .placement-chip img{width:100%;height:100%;object-fit:cover}
 #gamePlacement .placement-chip span,#gamePlacement .placement-chip small{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+.placement-chip-wrap{position:relative;justify-self:center;width:48px}
+.placement-character-info{position:absolute;z-index:3;right:-7px;bottom:-7px;display:grid;width:20px;height:20px;padding:0;place-items:center;border:1px solid #c1a76f;border-radius:50%;background:#0d1726;color:#f3e8c7;font:800 11px Georgia,serif;cursor:pointer}
 #gameBattle .board-pair{position:relative;isolation:isolate;gap:16px;margin:12px 0;padding:12px 12px 70px;border:1px solid #9a7646;background:url("imagens/bg/desert.png") center 52%/cover no-repeat}
 .battle-side{min-width:0}
 #gameBattle .battle-side{padding:10px;border:0;background:transparent}
@@ -229,8 +236,8 @@
 .ability-button.ultimate-button.selected{border-color:#d5a5ff;box-shadow:0 0 14px #bb83ff55}
 .ability-button.ultimate-button .ability-tooltip{border-color:#8b6cba;border-left-color:#d5a5ff}
 .ability-button:disabled{opacity:.42;cursor:not-allowed;filter:saturate(.55)}
-.ability-status{max-width:100%;overflow:hidden;color:#e5cc91;font-size:5px;font-weight:700;line-height:1;text-overflow:ellipsis;white-space:nowrap}
-.ability-status.energy-indicator{position:absolute;top:2px;right:2px;max-width:calc(100% - 28px);font-size:6px}
+.ability-status{max-width:100%;overflow:hidden;color:#e5cc91;font-size:7px;font-weight:700;line-height:1;text-overflow:ellipsis;white-space:nowrap}
+.ability-status.energy-indicator{position:absolute;top:2px;right:2px;max-width:calc(100% - 28px);font-size:10px;line-height:1.2}
 .ability-key{position:absolute;top:2px;left:2px;display:grid;min-width:12px;height:12px;place-items:center;border:1px solid #738098;background:#0a1321;color:#e3c978;font-size:6px;font-weight:800}
 .ability-name{display:-webkit-box;max-width:100%;overflow:hidden;color:#dce4ef;font-size:8px;font-weight:700;line-height:1.1;text-align:center;text-overflow:ellipsis;-webkit-box-orient:vertical;-webkit-line-clamp:2}
 .battle-log-panel{display:none;margin-top:18px;padding:16px;border:1px solid #2c3c54;background:#0f1928}
@@ -238,6 +245,21 @@
 .battle-log{display:flex;height:210px;flex-direction:column;gap:7px;overflow-y:auto;overflow-x:hidden;margin:0;padding:0;list-style:none}
 .battle-log li{flex:0 0 auto;padding:7px 9px;border-left:2px solid #667a91;background:#172337;color:#b9c5d5;font-size:10px;line-height:1.45}
 .battle-log li:first-child{border-color:#c1a76f;color:#e5dcc3}
+.character-info-modal{position:fixed;z-index:1000;inset:0;display:grid;place-items:center;padding:20px}
+.character-info-modal.hidden{display:none}
+.character-info-backdrop{position:absolute;inset:0;background:rgba(3,8,16,.82);backdrop-filter:blur(5px)}
+.character-info-dialog{position:relative;width:min(560px,100%);max-height:min(78vh,720px);overflow:auto;padding:18px;border:1px solid #c1a76f;background:linear-gradient(145deg,#17263b,#0b1422);box-shadow:0 18px 50px #000c}
+.character-info-close{position:absolute;z-index:2;top:10px;right:10px;display:grid;width:30px;height:30px;padding:0;place-items:center;border:1px solid #738098;border-radius:50%;background:#0d1726;color:#fff;font-size:20px;cursor:pointer}
+.character-info-heading{display:flex;align-items:center;gap:12px;margin-right:38px;padding-bottom:12px;border-bottom:1px solid #34465d}
+.character-info-heading img{width:64px;height:64px;object-fit:cover;border:1px solid var(--accent)}
+.character-info-heading small,.character-info-passive small,.character-info-ability small,.character-info-ultimate small{display:block;color:#c1a76f;font-size:8px;font-weight:800;letter-spacing:1px}
+.character-info-heading h2{margin:4px 0 0;font:700 20px 'Cinzel','Playfair Display',serif}
+.character-info-passive,.character-info-ability,.character-info-ultimate{display:grid;gap:5px;margin-top:10px;padding:10px;border:1px solid #34465d;background:#101a29}
+.character-info-passive p,.character-info-ability p,.character-info-ultimate p{margin:2px 0;color:#b9c5d5;font-size:10px;line-height:1.5}
+.character-info-abilities{display:grid;gap:8px;margin-top:10px}
+.character-info-ability strong,.character-info-ultimate strong{color:#f3e8c7;font-size:12px}
+.character-info-ability span,.character-info-ultimate span{color:#69d5b2;font-size:9px}
+.character-info-ultimate{border-color:#8b6cba;background:linear-gradient(145deg,#28243b,#101a29)}
 @media(max-width:850px){
   .game-roster{grid-template-columns:repeat(3,minmax(0,1fr))}
   .team-hub-layout{grid-template-columns:minmax(220px,280px) minmax(0,1fr)}
@@ -261,6 +283,7 @@
   #gameTeams{padding-bottom:14px}
   .game-filters{overflow:auto;flex-wrap:nowrap}
   .game-roster{grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}
+  .game-roster-card-wrap{height:46px}
   .game-roster-card{gap:7px;padding:6px}
   .game-roster-card img{width:34px;height:34px}
   .game-roster-card strong{font-size:9px}
@@ -273,6 +296,7 @@
   #gamePlacement .placement-roster{gap:5px}
   #gamePlacement .placement-roster{grid-template-columns:minmax(0,28px)}
   #gamePlacement .placement-chip{width:28px;gap:0;padding:0}
+  .placement-chip-wrap{width:28px}
   #gamePlacement .placement-chip img{width:100%;height:100%}
   #gamePlacement .placement-actions{grid-column:2}
   #gamePlacement #startBattle,#gamePlacement #saveGameTeam{min-height:36px}

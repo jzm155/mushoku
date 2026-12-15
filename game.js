@@ -442,13 +442,48 @@ function renderGameRoster() {
     .sort((first, second) => first.name.localeCompare(second.name, 'pt-BR'));
   document.getElementById('gameRoster').innerHTML = filteredCharacters.map(character => {
     const isSelected = gameState.selected.includes(character.name);
-    return `<button class="game-roster-card${isSelected ? ' chosen' : ''}" style="--accent:${roleColors[character.role]}" type="button" data-game-action="toggle-team" data-name="${escapeGameText(character.name)}" aria-pressed="${isSelected}">
-      <img src="${character.portrait}" alt="" loading="lazy">
-      <span><strong>${escapeGameText(character.name)}</strong><small>${escapeGameText(character.role)}</small></span>
-      <b>${isSelected ? '✓' : '+'}</b>
-    </button>`;
+    return `<div class="game-roster-card-wrap" style="--accent:${roleColors[character.role]}">
+      <button class="game-roster-card${isSelected ? ' chosen' : ''}" style="--accent:${roleColors[character.role]}" type="button" data-game-action="toggle-team" data-name="${escapeGameText(character.name)}" aria-pressed="${isSelected}">
+        <img src="${character.portrait}" alt="" loading="lazy">
+        <span><strong>${escapeGameText(character.name)}</strong><small>${escapeGameText(character.role)}</small></span>
+      </button>
+      <button class="game-character-info" type="button" data-game-action="show-character-info" data-name="${escapeGameText(character.name)}" aria-label="Informações e habilidades de ${escapeGameText(character.name)}" title="Informações e habilidades">i</button>
+    </div>`;
   }).join('');
   document.getElementById('toPlacement').disabled = gameState.selected.length !== 5;
+}
+
+function openCharacterInfo(name) {
+  const character = gameCharacter(name);
+  if (!character) return;
+  const skills = character.skills.map((skill, index) => `
+    <article class="character-info-ability">
+      <div><small>HABILIDADE ${index + 1}</small><strong>${escapeGameText(skill.name)}</strong></div>
+      <p>${escapeGameText(skill.desc)}</p>
+      <span>Alvo: ${escapeGameText(targetModeLabels[skill.targetMode])} · +${skill.energyGain} energia · Recarga: ${skill.cooldownTurns} turnos</span>
+    </article>`).join('');
+  document.getElementById('characterInfoContent').innerHTML = `
+    <header class="character-info-heading" style="--accent:${roleColors[character.role]}">
+      <img src="${character.portrait}" alt="Retrato de ${escapeGameText(character.name)}">
+      <div><small>${escapeGameText(character.role)}</small><h2 id="characterInfoTitle">${escapeGameText(character.name)}</h2></div>
+    </header>
+    <section class="character-info-passive">
+      <small>PASSIVA</small><strong>${escapeGameText(character.passive.name)}</strong>
+      <p>${escapeGameText(character.passive.desc)}</p>
+    </section>
+    <div class="character-info-abilities">${skills}</div>
+    <article class="character-info-ultimate">
+      <div><small>SUPREMA · 100 ENERGIA</small><strong>${escapeGameText(character.ultimate.name)}</strong></div>
+      <p>${escapeGameText(character.ultimate.desc)}</p>
+      <span>Alvo: ${escapeGameText(targetModeLabels[character.ultimate.targetMode])}</span>
+    </article>`;
+  const modal = document.getElementById('characterInfoModal');
+  modal.classList.remove('hidden');
+  modal.querySelector('.character-info-close').focus();
+}
+
+function closeCharacterInfo() {
+  document.getElementById('characterInfoModal').classList.add('hidden');
 }
 
 function renderBoard(containerId, teamNames, slots, options) {
@@ -665,9 +700,12 @@ function renderPlacement() {
   document.getElementById('placementRoster').innerHTML = gameState.selected.map(name => {
     const placed = gameState.playerSlots.includes(name);
     const character = gameCharacter(name);
-    return `<button class="placement-chip${gameState.placementSelection === name ? ' selected' : ''}${placed ? ' placed' : ''}" style="--accent:${roleColors[character.role]}" type="button" data-game-action="pick-placement" data-name="${escapeGameText(name)}" aria-pressed="${gameState.placementSelection === name}">
-      <img src="${character.portrait}" alt=""><span>${escapeGameText(name)}</span><small>${placed ? 'Posicionado' : 'Escolher'}</small>
-    </button>`;
+    return `<div class="placement-chip-wrap">
+      <button class="placement-chip${gameState.placementSelection === name ? ' selected' : ''}${placed ? ' placed' : ''}" style="--accent:${roleColors[character.role]}" type="button" data-game-action="pick-placement" data-name="${escapeGameText(name)}" aria-pressed="${gameState.placementSelection === name}">
+        <img src="${character.portrait}" alt=""><span>${escapeGameText(name)}</span><small>${placed ? 'Posicionado' : 'Escolher'}</small>
+      </button>
+      <button class="placement-character-info" type="button" data-game-action="show-character-info" data-name="${escapeGameText(name)}" aria-label="Informações e habilidades de ${escapeGameText(name)}" title="Informações e habilidades">i</button>
+    </div>`;
   }).join('');
   document.getElementById('playerPlacementBoard').classList.toggle('has-placement-selection', Boolean(gameState.placementSelection));
   renderBoard('playerPlacementBoard', gameState.selected, gameState.playerSlots, {
@@ -2115,6 +2153,10 @@ function handleGameClick(event) {
 
   if (action === 'create-team') {
     if (savedTeams.length < 5) beginTeamSetup('create');
+  } else if (action === 'show-character-info' && name) {
+    openCharacterInfo(name);
+  } else if (action === 'close-character-info') {
+    closeCharacterInfo();
   } else if (action === 'quick-match') {
     beginTeamSetup('quick');
   } else if (action === 'back-to-teams') {
@@ -2274,6 +2316,11 @@ document.getElementById('teamName').addEventListener('input', event => {
 gameRoot.addEventListener('pointerover', handleTargetPreview);
 gameRoot.addEventListener('pointerout', clearTargetPreview);
 document.addEventListener('keydown', handleGameKeydown);
+document.addEventListener('keydown', event => {
+  if (event.key === 'Escape' && !document.getElementById('characterInfoModal').classList.contains('hidden')) {
+    closeCharacterInfo();
+  }
+});
 // Dispatch game:character-damaged with { name, side: 'player' | 'enemy', amount, critical? } when damage is resolved.
 document.addEventListener('game:character-damaged', handleCharacterDamaged);
 

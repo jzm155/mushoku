@@ -1,7 +1,7 @@
 const portraits = {
   'Rudeus Greyrat':'imagens/perfil/rudeus.png',
-  'Roxy Migurdia':'imagens/perfil/roxy.png',
-  'Sylphiette':'imagens/perfil/sylphie.png',
+  'Roxy Migurdia Greyrat':'imagens/perfil/roxy.png',
+  'Sylphiette Greyrat':'imagens/perfil/sylphie.png',
   'Eris Boreas Greyrat':'imagens/perfil/eris.png',
   'Orsted':'imagens/perfil/orstead.png',
   'Paul Greyrat':'imagens/perfil/paul.png',
@@ -29,8 +29,8 @@ const targetModeLabels = {
 };
 const abilityTargetModes = {
   'Rudeus Greyrat': ['single', 'single', 'single', 'single'],
-  'Roxy Migurdia': ['single', 'single', 'area', 'area'],
-  'Sylphiette': ['single', 'single', 'single', 'area'],
+  'Roxy Migurdia Greyrat': ['single', 'single', 'area', 'area'],
+  'Sylphiette Greyrat': ['single', 'single', 'single', 'area'],
   'Eris Boreas Greyrat': ['single', 'single', 'single', 'single'],
   'Orsted': ['single', 'column', 'single', 'single'],
   'Paul Greyrat': ['row', 'single', 'single', 'single'],
@@ -51,8 +51,8 @@ const abilityTargetModes = {
 };
 const skillCombatRules = {
   'Rudeus Greyrat': [[20, 0], [25, 2], [25, 3]],
-  'Roxy Migurdia': [[20, 1], [25, 2], [30, 4]],
-  'Sylphiette': [[25, 2], [20, 2], [20, 1]],
+  'Roxy Migurdia Greyrat': [[20, 1], [25, 2], [30, 4]],
+  'Sylphiette Greyrat': [[25, 2], [20, 2], [20, 1]],
   'Eris Boreas Greyrat': [[20, 0], [25, 2], [30, 3]],
   'Orsted': [[25, 2], [30, 3], [20, 2]],
   'Paul Greyrat': [[20, 0], [25, 2], [30, 3]],
@@ -73,8 +73,8 @@ const skillCombatRules = {
 };
 const characters = [
 ['Rudeus Greyrat','Mago',[70,0,50,50,60,90,10,90,5,10],'Olhos Demoníacos','Antecipa movimentos e aumenta a precisão.',['Pedra Explosiva|Causa dano mágico e aplica queimadura.','Prisão de Terra|Prende o inimigo, limitando sua movimentação.','Canhão de Água|Causa dano e aplica lentidão.'],'Rei da Destruição|Ataque mágico de enorme alcance e poder.','Concentração Mágica|Poder Mágico'],
-['Roxy Migurdia','Mago',[60,0,50,70,50,90,10,90,5,10],'Mestra Elemental','Recebe bônus de dano ao alternar elementos.',['Lança de Água|Dispara um projétil mágico contra o alvo.','Prisão Congelante|Causa congelamento no inimigo.','Tempestade de Gelo|Causa dano em área e aplica lentidão.'],'Domínio Elemental|Cria uma grande tempestade elemental.','Canalização Elemental|Poder Mágico e Precisão'],
-['Sylphiette','Suporte',[60,0,50,70,50,85,10,90,5,10],'Afinidade Mágica','Melhora a eficácia das curas quando está com pouca vida.',['Cura Avançada|Recupera a vida de um aliado.','Barreira Mágica|Concede um escudo para proteger um aliado.','Vento Protetor|Aumenta velocidade e evasão.'],'Proteção Absoluta|Cura e concede escudo para a equipe.','Vento Protetor|Velocidade e Evasão'],
+['Roxy Migurdia Greyrat','Mago',[60,0,50,70,50,90,10,90,5,10],'Mestra Elemental','Recebe bônus de dano ao alternar elementos.',['Lança de Água|Dispara um projétil mágico contra o alvo.','Prisão Congelante|Causa congelamento no inimigo.','Tempestade de Gelo|Causa dano em área e aplica lentidão.'],'Domínio Elemental|Cria uma grande tempestade elemental.','Canalização Elemental|Poder Mágico e Precisão'],
+['Sylphiette Greyrat','Suporte',[60,0,50,70,50,85,10,90,5,10],'Afinidade Mágica','Melhora a eficácia das curas quando está com pouca vida.',['Cura Avançada|Recupera a vida de um aliado.','Barreira Mágica|Concede um escudo para proteger um aliado.','Vento Protetor|Aumenta velocidade e evasão.'],'Proteção Absoluta|Cura e concede escudo para a equipe.','Vento Protetor|Velocidade e Evasão'],
 ['Eris Boreas Greyrat','Guerreiro',[85,0,80,80,90,20,10,90,5,10],'Instinto de Combate','Aumenta o dano conforme perde vida.',['Corte Rápido|Executa dois ataques consecutivos.','Investida Selvagem|Avança contra o alvo, causando dano e atordoamento.','Dança da Espada|Desfere uma sequência de ataques e aplica sangramento.'],'Deus da Espada|Golpe devastador com alto potencial crítico.','Fúria da Espada|Força e Poder Crítico'],
 ['Orsted','Guerreiro',[90,0,85,85,90,85,10,90,5,10],'Poder do Deus-Dragão','Possui resistência elevada contra diferentes tipos de dano.',['Corte Dracônico|Causa dano físico e sangramento.','Investida do Dragão|Atravessa inimigos durante o avanço.','Aura do Deus-Dragão|Aumenta força, defesa e resistência mágica.'],'Técnica do Deus-Dragão|Sequência de ataques físicos e mágicos.','Aura do Deus-Dragão|Força, Defesa e Resistência Mágica'],
 ['Paul Greyrat','Guerreiro',[85,0,80,80,85,0,10,90,5,10],'Espadachim Completo','Recebe bônus de precisão e evasão.',['Corte Horizontal|Executa um ataque rápido.','Investida do Vento|Avança e causa dano e atordoamento.','Estilo Tríplice|Realiza uma sequência de golpes e aplica sangramento.'],'Espada do Guerreiro|Ataque extremamente preciso.','Postura dos Três Estilos|Precisão e Evasão'],
@@ -120,8 +120,8 @@ const combatEffectRules = {
 };
 const passiveCombatRules = {
   'Rudeus Greyrat': { type: 'precision', amount: 10 },
-  'Roxy Migurdia': { type: 'alternate-magic', amount: 15 },
-  'Sylphiette': { type: 'low-health-healing', threshold: 0.5, amount: 25 },
+  'Roxy Migurdia Greyrat': { type: 'alternate-magic', amount: 15 },
+  'Sylphiette Greyrat': { type: 'low-health-healing', threshold: 0.5, amount: 25 },
   'Eris Boreas Greyrat': { type: 'lost-health-damage', amount: 25 },
   'Orsted': { type: 'resistance', amount: 10 },
   'Paul Greyrat': { type: 'precision-evasion', amount: 8 },
